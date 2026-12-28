@@ -45,6 +45,15 @@ async function run(base) {
     await load(ids);
     assert.equal(await get('#count').textContent(),ids.length+'/151');
     await tap('#park');await pic('meadow');
+    const inPark=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.resident')]
+      .map(el=>[el.dataset.pet,[el.style.left,el.getAttribute('aria-label').split(', ').at(-1)]])));
+    const firstGroup=await inPark();
+    await tap('#whole');await pic('island');
+    const island=await get('#terrain').boundingBox();
+    assert.ok(island.x>=0&&island.y>=0&&island.width<390&&island.height<844);
+    await page.touchscreen.tap(island.x+.3*island.width,island.y+.7*island.height);
+    await get('[data-home="ridge"][aria-pressed=true]').waitFor();
+    await tap('[data-home="meadow"]');
     assert.equal(await get('.resident').count(),ids.length);
     assert.equal(await get('.scenery').count(),0);
     assert.equal(await get('[data-pet="1"]').count(),0);
@@ -79,6 +88,14 @@ async function run(base) {
     await load(Array.from({length:151},(_,i)=>i+1));
     await tap('#park');
     assert.equal(await get('.resident').count(),151);
+    const fullGroup=await inPark();
+    assert.equal(Object.keys(fullGroup).length,151);
+    for(const id of ids)assert.deepEqual(fullGroup[id],firstGroup[id]);
+    assert.deepEqual(await page.evaluate(async()=>{
+      const {profiles}=await import('./roster.js');
+      return [...document.querySelectorAll('.resident')].filter(el=>!el.getAttribute('aria-label')
+        .toLowerCase().endsWith(profiles[el.dataset.pet].home)).map(el=>el.dataset.pet);
+    }),[]);
     await pic('full');
     const homes={meadow:51,pond:36,oasis:26,ridge:38};
     for(const [home,count] of Object.entries(homes)){
@@ -89,10 +106,15 @@ async function run(base) {
     }
     await tap('[data-home="meadow"]');
     await size(320,568);await pic('small');
+    const mapButton=await get('#whole').boundingBox();
+    const title=await get('#title').boundingBox();
+    assert.ok(mapButton.x>=title.x+title.width);
+    await tap('#whole');await pic('small-island');await tap('#whole');
     assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('#habitats .key'))
       .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.dataset.home)),[]);
     await size(844,390);await pic('landscape');
-    await size(1774,887);await pic('all');
+    await tap('#whole');await pic('landscape-island');await tap('#whole');
+    await size(1536,1024);await pic('all');
     const collisions = await page.evaluate(()=>{
       const bad = [];
       for (const el of document.querySelectorAll('.resident')) {

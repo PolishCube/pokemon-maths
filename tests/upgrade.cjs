@@ -1,14 +1,14 @@
 // Exercise a real previous service worker in a disposable browser.
-// Use --v2 or --v3 for older installations.
+// Use --v2, --v3 or --v4 for older installations.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const server = require('../tools/serve.cjs')();
 const handler = server.listeners('request')[0];
 const original = new Map();
-const version=process.argv.includes('--v2')?2:process.argv.includes('--v3')?3:4;
+const version=[2,3,4].find(n=>process.argv.includes('--v'+n))??5;
 const prePark=version===2;
-const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd'}[version];
+const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e'}[version];
 const files=['index.html','style.css','app.js','game.js','manifest.webmanifest','sprites.js','sw.js'];
 if (!prePark) files.push('roster.js','features.css','park.js','art/park.webp');
 for (const file of files) {
@@ -32,7 +32,7 @@ async function run() {
     await page.goto(base);
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
     assert.equal(await page.locator('#meter .heart').count(),prePark?3:2);
-    assert.equal(await page.locator('#sprite').evaluate(el=>el.width),version===4?222:70);
+    assert.equal(await page.locator('#sprite').evaluate(el=>el.width),version>=4?222:70);
     const saveKey='polishcube.pokemon-maths.v1';
     const prior=prePark
       ? {id:25,score:{25:6,6:3,7:4,27:3,129:1,150:2},mode:'mix',limit:10}
@@ -50,8 +50,8 @@ async function run() {
     // pruning the previous cache. Wait for the replacement to be active.
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
     const caches = await page.evaluate(()=>window.caches.keys());
-    assert.ok(caches.some(s=>s.endsWith(':v5')));
-    assert.ok(!caches.some(s=>/:v[234]$/.test(s)));
+    assert.ok(caches.some(s=>s.endsWith(':v6')));
+    assert.ok(!caches.some(s=>/:v[2345]$/.test(s)));
     await page.context().setOffline(true);
     await page.reload();
     await page.waitForSelector('#answers button');
@@ -69,7 +69,10 @@ async function run() {
       img.src='./art/park.webp';
       await img.decode();
       return img.naturalWidth;
-    }),1774);
+    }),1536);
+    await page.tap('#whole');
+    assert.equal(await page.locator('#whole').getAttribute('aria-pressed'),'true');
+    await page.tap('#whole');
     assert.equal(await page.locator('[data-pet="27"]').getAttribute('aria-label'),'Sandshrew, level 1, Oasis');
     assert.equal(await page.locator('[data-pet="25"]').getAttribute('aria-label'),'Pikachu, level 2, Meadow');
     await page.tap('[data-pet="25"]');
@@ -85,7 +88,7 @@ async function run() {
       assert.deepEqual(save.wrong,prior.wrong);
       assert.equal(save.lastCaught,7);
     }
-    console.log('PASS upgrade from v'+version+', offline four-habitat park, catches, training and partial hearts');
+    console.log('PASS upgrade from v'+version+', offline island map, catches, training and partial hearts');
   } finally {await browser.close();}
 }
 server.listen(0,'127.0.0.1',()=>run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close()));

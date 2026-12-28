@@ -83,8 +83,31 @@ nav .pixel{width:1.35em;height:1.35em}
   touch-action:pan-x pan-y pinch-zoom;outline-offset:-3px
 }
 #parkView::-webkit-scrollbar{display:none}
-#terrain{position:relative;overflow:hidden;background:#65b136 url("art/park.webp") center/100% 100%;image-rendering:pixelated;cursor:grab}
+#terrain{position:relative;overflow:hidden;background:#65b136 url("art/park.webp") center/100% 100%;cursor:grab}
 #terrain:active{cursor:grabbing}
+#islandHelp{display:none}
+#parkView.overview{
+  display:grid;place-items:center;overflow:hidden;isolation:isolate;
+  background:#10273c
+}
+#parkView.overview::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("art/park.webp") center/cover;filter:blur(16px) brightness(.5)
+}
+.overview #terrain{
+  cursor:zoom-in;image-rendering:auto;border-radius:15px;
+  box-shadow:0 0 0 4px var(--paper),0 0 0 7px var(--ink),0 10px 36px #10143288
+}
+.overview #islandHelp{
+  display:block;position:absolute;top:calc(50% + var(--map-half) + 19px);
+  color:white;font-size:18px;font-weight:600;text-shadow:0 2px 3px #101933
+}
+.overview ~ #visitCard,.overview ~ #magnify #closer,.overview ~ #magnify #further{display:none}
+#magnify #whole svg{width:26px;height:26px}
+#magnify #whole[aria-pressed=true]{background:#ffdd59;--lip:#eea230}
+@media (max-height:549px) {
+  .overview #islandHelp,.overview ~ #habitats,[data-page=park]:has(.overview) #title{visibility:hidden}
+}
 .scenery{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .scenery i{position:absolute;display:block;opacity:0}
 .scenery .leaf{
@@ -110,7 +133,7 @@ nav .pixel{width:1.35em;height:1.35em}
   53%{transform:translate(110%,1360%) rotate(270deg)}
   86%,100%{transform:translate(670%,2100%) rotate(395deg)}
 }
-@keyframes fall{12%,75%{opacity:.86}100%{opacity:0;transform:translateY(1010%)}}
+@keyframes fall{12%,75%{opacity:.86}100%{opacity:0;transform:translateY(490%)}}
 @keyframes glimmer{0%,48%,82%,100%{opacity:0;transform:scale(.35)}65%{opacity:1;transform:scale(1.15)}}
 @keyframes drift{18%{opacity:.6}56%,100%{opacity:0;transform:translate(430%,-240%) scaleX(1.65)}}
 @keyframes rise{9%,29%{opacity:.95}49%{transform:translate(440%,-1300%)}85%,100%{opacity:0;transform:translate(-290%,-2600%)}}
@@ -122,7 +145,7 @@ button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brigh
 }
 .resident canvas{
   position:absolute;inset:0;object-fit:contain;object-position:center bottom;
-  width:100%;height:100%;filter:drop-shadow(0 2px 0 #25264436);pointer-events:none;
+  width:100%;height:100%;filter:drop-shadow(0 1.5px 1px #25264472);pointer-events:none;
   animation:step var(--pace) ease-in-out var(--delay) infinite
 }
 .resident span::before{
@@ -164,6 +187,9 @@ button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brigh
 #habitats small{font-size:.82em;padding:.19em .31em}
 #magnify{position:absolute;right:max(var(--side),var(--right));top:calc(var(--top) + 85px);display:grid;gap:10px;z-index:4}
 #magnify button{height:44px;min-width:44px;min-height:44px;font-size:28px;border-radius:13px}
+@media(min-height:550px){
+  #whole{position:absolute;top:-66px;right:54px}
+}
 #magnify button:disabled{opacity:.68}
 #visitCard{
   position:absolute;bottom:calc(99px + var(--bottom));left:50%;transform:translateX(-50%);z-index:5;
@@ -192,7 +218,11 @@ button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brigh
   #visitCard canvas{width:42px;height:42px}
   #visitCard .go{min-width:65px;padding-inline:8px}
 }
-@media(max-width:359px){#visitCard canvas{display:none}}
+@media(max-width:359px){
+  #visitCard canvas,[data-page=park] #title svg{display:none}
+  [data-page=park] #title{font-size:18px;min-height:50px}
+  #whole{top:-68px;right:51px}
+}
 @media(max-height:540px) and (orientation:landscape){
   [data-page=park] .bar{top:7px}
   [data-page=park] #title{font-size:20px;padding-block:3px 7px}

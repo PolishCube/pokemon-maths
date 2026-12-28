@@ -3,54 +3,94 @@ import {paint} from './sprites.js';
 
 export const homeNames = {meadow:'Meadow', pond:'Pond', oasis:'Oasis', ridge:'Ridge'};
 const icons = {meadow:'park',pond:'water',oasis:'palm',ridge:'volcano'};
-const centre = {meadow:210,pond:660,oasis:1100,ridge:1546};
-const width = 1774, height = 887;
+const width=1536, height=1024;
 const $ = id=>document.getElementById(id);
+const landmarks = {
+  meadow:[974,252], pond:[365,297], oasis:[1099,685], ridge:[432,694]
+};
 
-// Coordinates follow the banks and ledges in art/park.webp.
-// Each row is [y, left, right, number of spots]. Reserve the sky for fliers.
-const bounds = {
+// One permanent spot per species in art/park.webp. Coordinates are measured
+// at the feet or waterline. Keep families together along the natural contours.
+const homes = {
   meadow:[
-    [302,120,380,5],[362,58,348,6],[422,66,363,6],[482,45,365,6],
-    [542,68,370,6],[602,48,351,6],[662,63,360,6],[723,128,310,4]
+    [1,782,315],[2,844,291],[3,807,357],
+    [10,745,181],[11,669,188],[12,825,151],
+    [13,1148,106],[14,1078,145],[15,1166,163],
+    [16,1268,125],[17,1324,172],[18,1392,189],
+    [19,1039,301],[20,1107,328],
+    [25,958,258],[26,1019,228],
+    [29,615,459],[30,669,486],[31,558,477],
+    [32,686,402],[33,746,377],[34,802,425],
+    [37,1176,292],[38,1241,308],
+    [39,704,128],[40,647,146],
+    [43,1170,440],[44,1235,455],[45,1119,478],
+    [46,935,374],[47,990,387],
+    [48,1196,337],[49,1306,291],
+    [58,1285,236],[59,1217,211],
+    [69,863,381],[70,918,418],[71,1058,425],
+    [77,1099,193],[78,1032,181],
+    [83,656,314],[108,740,460],[113,1101,89],[114,689,354],
+    [122,1207,100],[123,585,131],[127,713,233],
+    [132,984,310],[133,896,276],[143,875,210],[151,989,116]
   ],
   pond:[
-    [315,536,796,5],[380,505,777,5],[445,498,825,6],[510,528,797,5],
-    [575,492,803,6],[640,546,810,5],[705,525,742,4]
+    [7,372,326],[8,253,305],[9,323,357],
+    [54,207,269],[55,171,306],
+    [60,400,364],[61,458,387],[62,339,401],
+    [72,489,245],[73,551,261],
+    [79,196,360],[80,151,260],
+    [86,393,212],[87,440,239],
+    [90,522,301],[91,597,285],
+    [98,363,450],[99,490,420],
+    [116,268,349],[117,247,393],
+    [118,310,296],[119,353,244],
+    [120,456,286],[121,418,318],
+    [129,281,259],[130,470,201],[131,399,268],[134,588,340],
+    [138,436,438],[139,483,340],[140,103,311],[141,640,406],
+    [144,224,149],[147,268,218],[148,540,393],[149,552,168]
   ],
   oasis:[
-    [302,985,1231,4],[384,950,1273,5],[466,965,1290,5],
-    [548,947,1268,5],[630,971,1284,5],[712,994,1154,3]
+    [21,1144,535],[22,1275,479],
+    [23,1199,628],[24,1255,685],
+    [27,1100,734],[28,1182,710],
+    [50,982,789],[51,1028,846],
+    [52,1276,558],[53,1356,520],
+    [56,1070,619],[57,1165,589],
+    [84,1156,777],[85,1238,738],
+    [96,845,727],[97,921,694],
+    [102,980,725],[103,997,647],
+    [104,1075,803],[105,961,908],
+    [111,1032,758],[112,923,768],
+    [115,1210,555],[128,1105,566],[135,1241,601],[145,1403,356]
   ],
   ridge:[
-    [311,1404,1664,4],[385,1374,1686,5],[459,1396,1712,5],
-    [533,1372,1682,5],[607,1365,1679,5],[681,1390,1631,4]
+    [4,418,677],[5,336,659],[6,290,495],
+    [35,616,599],[36,686,562],
+    [41,101,569],[42,190,509],
+    [63,557,858],[64,472,884],[65,521,934],
+    [66,466,734],[67,550,723],[68,508,796],
+    [74,426,610],[75,522,596],[76,555,638],
+    [81,642,672],[82,602,540],
+    [88,236,729],[89,302,719],
+    [92,116,650],[93,184,703],[94,268,604],
+    [95,709,786],[100,364,841],[101,426,850],
+    [106,638,813],[107,679,746],
+    [109,236,838],[110,155,781],
+    [124,610,762],[125,745,734],[126,377,715],[136,477,636],
+    [137,731,597],[142,815,512],[146,198,577],[150,562,793]
   ]
 };
-const high = {
-  meadow:[[166,73,311,5],[232,107,352,5]],
-  pond:[[218,546,626,2]],
-  oasis:[[221,983,1217,3]],
-  ridge:[[156,1392,1640,5],[227,1373,1693,6]]
-};
-// Keep the first few residents close together in the wide part of each
-// clearing so a portrait screen shows them without panning.
-const clearing = [[0,0],[102,-131],[-97,134],[-119,-96],[114,88],
-  [19,184],[-14,-164],[-128,13],[144,-23]];
-
-function spots(rows,air=false) {
-  return rows.flatMap(([y,x1,x2,n])=>Array.from({length:n},(_,i)=>({x:x1+(x2-x1)*i/(n-1),y,air})));
-}
+const onBank = new Set([54,55,79,80,98,99,138,140,141]);
 const distance = (p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
 
 // Lightweight, non-interactive accents at landmarks in the new panorama.
 function scenery(terrain) {
   const marks={
-    leaf:[[56,136],[154,117],[239,89],[300,121],[83,242]],
-    cascade:[[723,89],[738,80],[746,68],[768,83],[787,67],[799,77]],
-    glint:[[540,438],[727,312],[695,369],[560,592],[745,490],[762,642],[593,180],[1022,225]],
-    sand:[[984,377],[1050,289],[1136,590],[1192,456],[1093,657]],
-    ember:[[1450,229],[1522,231],[1633,193],[1699,278],[1758,301],[1593,809],[1491,855],[1686,765]]
+    leaf:[[819,88],[853,122],[947,87],[992,96],[1204,133],[717,279]],
+    cascade:[[311,120],[325,129],[338,120],[348,130]],
+    glint:[[351,237],[409,272],[222,291],[465,367],[1053,672],[1295,710],[1399,519],[1454,683],[875,924]],
+    sand:[[1081,552],[1020,703],[968,768],[1178,585],[1120,741]],
+    ember:[[105,584],[174,570],[220,592],[291,649],[102,688],[229,752],[148,856],[370,713]]
   };
   const layer=document.createElement('div');
   layer.className='scenery';
@@ -68,38 +108,26 @@ function scenery(terrain) {
   terrain.append(layer);
 }
 
-// Spread the first few catches over the clearing. As it fills up, use
-// smaller gaps, keeping a separate place for every member of the collection.
+// Size each sprite to the space available around its home. A new catch
+// never displaces a neighbour. Draw the foreground last for depth.
 export function residents(state) {
-  const result=[];
-  for (const home of Object.keys(homeNames)) {
-    const ids = Object.keys(state.score).map(Number)
-      .filter(id=>isCaught(state,id)&&profiles[id].home===home)
-      .sort((a,b)=>Number(profiles[a].flies)-Number(profiles[b].flies)||a-b);
-    const middle = {x:centre[home],y:475};
-    const open = ids.length<=clearing.length ?
-      clearing.slice(0,ids.length).map(([dx,dy])=>({x:middle.x+dx,y:middle.y+dy})):
-      [...spots(bounds[home]),...spots(high[home],true)];
-    for (const p of open) p.clearance=250;
-    for(const id of ids) {
-      const flies=profiles[id].flies;
-      let best, value = -Infinity;
-      for(const candidate of open) {
-        if(candidate.air && !flies) continue;
-        const priority = candidate.clearance - distance(candidate,middle)*.24 - (candidate.air ? 35 : 0);
-        if (priority>value) { best=candidate; value=priority; }
-      }
-      open.splice(open.indexOf(best),1);
-      result.push({id,home,x:best.x,y:best.y,kind:flies?'fly':home==='pond'?'swim':'walk'});
-      for(const other of open) other.clearance=Math.min(other.clearance,distance(best,other));
+  const pets=[];
+  for(const [home,points] of Object.entries(homes)) {
+    for(const [id,x,y] of points) {
+      if(!isCaught(state,id))continue;
+      const kind=profiles[id].flies?'fly':home==='pond'&&!onBank.has(id)?'swim':'walk';
+      pets.push({id,home,x,y,kind});
     }
   }
-  for (const p of result) {
-    const nearest = Math.min(182,...result.map(q=>p===q ? Infinity : distance(p,q)));
-    p.size=Math.round(nearest*(hearts(p.id)===3 ? .84 : .76));
-    p.travel=Math.max(1,Math.min(42,Math.round((nearest-p.size)*.45)));
+  pets.sort((p,q)=>p.y-q.y);
+  for (const p of pets) {
+    const gap=Math.min(123,...pets.map(q=>p===q?Infinity:distance(p,q)));
+    const size=gap*(hearts(p.id)===3 ? .86 : .76);
+    p.size=Math.round(Math.min(size,p.kind==='swim'?75:104,p.y-35));
+    p.travel=Math.min(10, Math.floor((gap-p.size)*.37));
   }
-  return result;
+  for(const p of pets)p.y-=Math.round(.41*p.size);
+  return pets;
 }
 
 export function openPark({state,show,icon,go,effect,moving},target) {
@@ -110,10 +138,12 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   show('park',icon('park')+'My Park <small>'+pets.length+'/'+total+'</small>',`
     <div id="parkView" role="region" aria-label="Park landscape" tabindex="0">
       <div id="terrain"></div>
+      <div id="islandHelp">Tap the map to explore</div>
     </div>
     <div id="magnify">
       <button class="key square" id="closer" aria-label="Zoom in">+</button>
       <button class="key square" id="further" aria-label="Zoom out">−</button>
+      <button class="key square" id="whole" aria-label="View whole island" title="Island map">${icon('map')}</button>
     </div>
     <div id="visitCard" class="panel" aria-live="polite" hidden></div>
     <div id="habitats" role="group" aria-label="Habitats">
@@ -124,7 +154,10 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   const view=$('parkView'), terrain=$('terrain'), card=$('visitCard');
   if(moving())scenery(terrain);
   let current=initial?.home || 'meadow';
-  let magnification=target && initial ? (initial.size<60 ? 2 : 1) : 0, selected=null;
+  const zooms=[1,1.48,2.15,3.1,4.4];
+  const homeZoom=()=>(view.clientWidth<view.clientHeight||view.clientWidth<980) ? 1 : 0;
+  let magnification=target && initial ? (initial.size<60 ? 2 : 1) : homeZoom();
+  let selected=null,overview=false,previous=null,scale=0;
   const tabs = Array.from($('habitats').children);
   const hideCard = ()=>{
     if (selected) selected.classList.remove('selected');
@@ -159,7 +192,13 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     el.style.setProperty('--roam',p.travel/p.size*100+'%');
     el.innerHTML='<span><canvas></canvas></span>';
     paint(el.querySelector('canvas'),p.id);
-    el.onclick=()=>{
+    el.onclick=e=>{
+      e.stopPropagation();
+      if(overview){
+        overview=false;
+        magnification=p.size<60?2:1;
+        resize([p.x,p.y]);
+      }
       effect('bounce');
       if (selected===el) hideCard();
       else visit(p,el);
@@ -167,57 +206,100 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     nodes.set(p.id,el);
     terrain.append(el);
   }
-  terrain.onclick=e=>{if(e.target===terrain&&pets.length)hideCard();};
-  const markers = Object.fromEntries(locations.map(home=>[home,[centre[home]/width,.52]]));
-  function locate(x,y,animate) {
-    view.scrollTo({left:x*terrain.clientWidth-view.clientWidth/2,top:y*terrain.clientHeight-view.clientHeight/2,
-      behavior:animate&&moving()?'smooth':'instant'});
-  }
+  const spans={};
+  const markers=Object.fromEntries(locations.map(home=>{
+    const group=pets.filter(p=>p.home===home);
+    // When only a few residents have arrived, frame the group itself.
+    if(!group.length||group.length>8)return [home,landmarks[home]];
+    const left=Math.min(...group.map(p=>p.x-p.size/2));
+    const right=Math.max(...group.map(p=>p.x+p.size/2));
+    spans[home]=right-left;
+    const y=group.reduce((sum,p)=>sum+p.y,0)/group.length;
+    return [home,[(left+right)/2,y]];
+  }));
   function highlight(home) {
     current=home;
     for(const t of tabs)t.setAttribute('aria-pressed',String(t.dataset.home===home));
   }
-  function resize(point) {
-    const zoom = [1,1.55,2.25,3.25][magnification];
-    const base = Math.max(view.clientWidth,view.clientHeight*width/height,740);
-    terrain.style.width=Math.ceil(base*zoom)+'px';
-    terrain.style.height=Math.ceil(base*zoom*height/width)+'px';
-    $('closer').disabled=magnification===3;
+  const midpoint=()=>[(view.scrollLeft+view.clientWidth/2)/scale,(view.scrollTop+view.clientHeight/2)/scale];
+  function offset([x,y]) {
+    return [Math.max(0,Math.min(terrain.clientWidth-view.clientWidth,x*scale-view.clientWidth/2)),
+      Math.max(0,Math.min(terrain.clientHeight-view.clientHeight,y*scale-view.clientHeight/2))];
+  }
+  function locate(point,animate=false) {
+    const [left,top]=offset(point);
+    view.scrollTo({left,top,behavior:animate&&moving()?'smooth':'instant'});
+  }
+  function resize(point,frameGroup=false,restoreScale=0) {
+    const w=view.clientWidth,h=view.clientHeight;
+    const base=Math.max(w/width,h/height,.57);
+    const fit=Math.min((w-(h<550?154:28))/width,(h-(h<550?40:228))/height);
+    const normal=base*zooms[magnification];
+    const framed=frameGroup&&spans[current]&&magnification===1
+      ? Math.max(base*1.08,Math.min(normal,(w-12)/spans[current])):normal;
+    const next=overview?fit:restoreScale||framed;
+    const animate=frameGroup&&scale===next;
+    scale=next;
+    terrain.style.width=Math.ceil(width*scale)+'px';
+    terrain.style.height=Math.ceil(height*scale)+'px';
+    view.classList.toggle('overview',overview);
+    view.style.setProperty('--map-half',height*scale/2+'px');
+    $('whole').setAttribute('aria-pressed',String(overview));
+    $('whole').setAttribute('aria-label',overview?'Return to park':'View whole island');
+    $('closer').disabled=magnification===zooms.length-1;
     $('further').disabled=magnification===0;
-    locate(...point,false);
+    if(overview)view.scrollTo({left:0,top:0,behavior:'instant'});
+    else locate(point,animate);
   }
   function zoom(delta) {
-    const point=[(view.scrollLeft+view.clientWidth/2)/terrain.clientWidth,(view.scrollTop+view.clientHeight/2)/terrain.clientHeight];
-    magnification=Math.min(3,Math.max(0,magnification+delta));
+    const point=midpoint();
+    magnification=Math.max(0,Math.min(zooms.length-1,magnification+delta));
     resize(point);
   }
   $('closer').onclick=()=>zoom(1);
   $('further').onclick=()=>zoom(-1);
-  for (const t of tabs) t.onclick=()=>{
-    if (pets.length) hideCard();
+  $('whole').onclick=()=>{
+    if(!overview) {
+      if(pets.length)hideCard();
+      previous={point:midpoint(),scale};
+    }
+    overview=!overview;
+    resize(previous.point,false,previous.scale);
+  };
+  terrain.onclick=e=>{
+    if(overview){
+      const rect=terrain.getBoundingClientRect();
+      const point=[(e.clientX-rect.left)/scale,(e.clientY-rect.top)/scale];
+      overview=false;
+      magnification=1;
+      resize(point);
+    }else if(e.target===terrain&&pets.length)hideCard();
+  };
+  for(const t of tabs)t.onclick=()=>{
+    if(pets.length)hideCard();
     const home=t.dataset.home;
     highlight(home);
-    if (view.clientWidth>=terrain.clientWidth*.68) {
-      magnification=Math.max(magnification,1);
-      resize(markers[home]);
-    } else locate(...markers[home],true);
+    magnification=1;
+    overview=false;
+    resize(markers[home],true);
     effect('tap');
   };
+  // Compare actual scroll destinations, including the limits at the
+  // island's edges. Panning north or south can change the habitat too.
   view.onscroll=()=>{
-    if (terrain.clientWidth<=view.clientWidth*1.15) return;
-    // At the ends of a wide screen the camera hits an edge before
-    // the first or last habitat can be exactly centred.
-    const extent=terrain.clientWidth-view.clientWidth;
-    const offset=home=>Math.max(0,Math.min(extent,
-      markers[home][0]*terrain.clientWidth-view.clientWidth/2));
-    const distance=home=>Math.abs(offset(home)-view.scrollLeft);
-    const nearest=locations.reduce((a,b)=>distance(a)<=distance(b)?a:b);
-    if (nearest!==current) highlight(nearest);
+    if(overview)return;
+    const distance=home=>{
+      const [x,y]=offset(markers[home]);
+      return Math.hypot(x-view.scrollLeft,y-view.scrollTop);
+    };
+    let nearest=current;
+    for(const home of locations)if(distance(home)+3<distance(nearest))nearest=home;
+    if(nearest!==current)highlight(nearest);
   };
   // iPhone pans with native touch scrolling. Also support mouse dragging.
   let drag;
   view.onpointerdown=e=>{
-    if(e.pointerType==='mouse'&&e.target===terrain) {
+    if(!overview&&e.pointerType==='mouse'&&e.target===terrain) {
       drag={x:e.clientX+view.scrollLeft,y:e.clientY+view.scrollTop};
       view.setPointerCapture(e.pointerId);
     }
@@ -227,8 +309,8 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   };
   view.onlostpointercapture=()=>{drag=null;};
   highlight(current);
-  const position = ()=>initial && target ? [initial.x/width,initial.y/height] : markers[current];
-  resize(position());
+  if(initial && (target || (preferred && !spans[current])))resize([initial.x,initial.y]);
+  else resize(markers[current],true);
   if (target && initial) visit(initial,nodes.get(initial.id));
   if (!pets.length) {
     card.innerHTML=`<div><strong>Your park is waiting!</strong><small>Catch a Pokémon to see it here.</small></div>
@@ -242,7 +324,9 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     if (lastSize!==size) {
       lastSize=size;
       const p = selected && pets.find(p=>p.id===Number(selected.dataset.pet));
-      resize(p ? [p.x/width,p.y/height] : markers[current]);
+      if(overview)previous.scale=0;
+      else if(!selected)magnification=homeZoom();
+      resize(p ? [p.x,p.y] : markers[current],!p);
     }
   });
   observer.observe(view);
