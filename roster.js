@@ -22,14 +22,14 @@ const roster = [
   ['Pidgeot', 3, '×', 'meadow', true], // 018
   ['Rattata', 1, '−', 'meadow'], // 019
   ['Raticate', 3, '+', 'meadow'], // 020
-  ['Spearow', 1, '+', 'meadow', true], // 021
-  ['Fearow', 3, '÷', 'ridge', true], // 022
-  ['Ekans', 1, '−', 'ridge'], // 023
-  ['Arbok', 3, '−', 'ridge'], // 024
+  ['Spearow', 1, '+', 'oasis', true], // 021
+  ['Fearow', 3, '÷', 'oasis', true], // 022
+  ['Ekans', 1, '−', 'oasis'], // 023
+  ['Arbok', 3, '−', 'oasis'], // 024
   ['Pikachu', 1, '+', 'meadow'], // 025
   ['Raichu', 3, '×', 'meadow'], // 026
-  ['Sandshrew', 1, '−', 'ridge'], // 027
-  ['Sandslash', 3, '+', 'ridge'], // 028
+  ['Sandshrew', 1, '−', 'oasis'], // 027
+  ['Sandslash', 3, '+', 'oasis'], // 028
   ['Nidoran♀', 1, '+', 'meadow'], // 029
   ['Nidorina', 2, '×', 'meadow'], // 030
   ['Nidoqueen', 3, '÷', 'meadow'], // 031
@@ -51,14 +51,14 @@ const roster = [
   ['Parasect', 3, '+', 'meadow'], // 047
   ['Venonat', 1, '×', 'meadow'], // 048
   ['Venomoth', 3, '−', 'meadow', true], // 049
-  ['Diglett', 1, '+', 'ridge'], // 050
-  ['Dugtrio', 3, '×', 'ridge'], // 051
-  ['Meowth', 1, '−', 'meadow'], // 052
-  ['Persian', 3, '÷', 'meadow'], // 053
+  ['Diglett', 1, '+', 'oasis'], // 050
+  ['Dugtrio', 3, '×', 'oasis'], // 051
+  ['Meowth', 1, '−', 'oasis'], // 052
+  ['Persian', 3, '÷', 'oasis'], // 053
   ['Psyduck', 1, '+', 'pond'], // 054
   ['Golduck', 3, '×', 'pond'], // 055
-  ['Mankey', 1, '−', 'ridge'], // 056
-  ['Primeape', 3, '+', 'ridge'], // 057
+  ['Mankey', 1, '−', 'oasis'], // 056
+  ['Primeape', 3, '+', 'oasis'], // 057
   ['Growlithe', 2, '+', 'meadow'], // 058
   ['Arcanine', 4, '−', 'meadow'], // 059
   ['Poliwag', 1, '×', 'pond'], // 060
@@ -85,8 +85,8 @@ const roster = [
   ['Magnemite', 1, '×', 'ridge', true], // 081
   ['Magneton', 3, '÷', 'ridge', true], // 082
   ['Farfetch’d', 2, '−', 'meadow', true], // 083
-  ['Doduo', 1, '×', 'meadow'], // 084
-  ['Dodrio', 3, '×', 'meadow'], // 085
+  ['Doduo', 1, '×', 'oasis'], // 084
+  ['Dodrio', 3, '×', 'oasis'], // 085
   ['Seel', 1, '+', 'pond'], // 086
   ['Dewgong', 3, '÷', 'pond'], // 087
   ['Grimer', 1, '−', 'ridge'], // 088
@@ -97,26 +97,26 @@ const roster = [
   ['Haunter', 2, '×', 'ridge', true], // 093
   ['Gengar', 4, '÷', 'ridge', true], // 094
   ['Onix', 2, '÷', 'ridge'], // 095
-  ['Drowzee', 1, '+', 'meadow'], // 096
-  ['Hypno', 3, '−', 'meadow'], // 097
+  ['Drowzee', 1, '+', 'oasis'], // 096
+  ['Hypno', 3, '−', 'oasis'], // 097
   ['Krabby', 1, '−', 'pond'], // 098
   ['Kingler', 3, '+', 'pond'], // 099
   ['Voltorb', 1, '×', 'ridge'], // 100
   ['Electrode', 3, '−', 'ridge'], // 101
-  ['Exeggcute', 1, '÷', 'meadow'], // 102
-  ['Exeggutor', 3, '×', 'meadow'], // 103
-  ['Cubone', 1, '−', 'ridge'], // 104
-  ['Marowak', 3, '+', 'ridge'], // 105
+  ['Exeggcute', 1, '÷', 'oasis'], // 102
+  ['Exeggutor', 3, '×', 'oasis'], // 103
+  ['Cubone', 1, '−', 'oasis'], // 104
+  ['Marowak', 3, '+', 'oasis'], // 105
   ['Hitmonlee', 3, '×', 'ridge'], // 106
   ['Hitmonchan', 3, '÷', 'ridge'], // 107
   ['Lickitung', 2, '+', 'meadow'], // 108
   ['Koffing', 1, '÷', 'ridge', true], // 109
   ['Weezing', 3, '−', 'ridge', true], // 110
-  ['Rhyhorn', 2, '+', 'ridge'], // 111
-  ['Rhydon', 3, '×', 'ridge'], // 112
+  ['Rhyhorn', 2, '+', 'oasis'], // 111
+  ['Rhydon', 3, '×', 'oasis'], // 112
   ['Chansey', 2, '÷', 'meadow'], // 113
   ['Tangela', 2, '−', 'meadow'], // 114
-  ['Kangaskhan', 3, '+', 'meadow'], // 115
+  ['Kangaskhan', 3, '+', 'oasis'], // 115
   ['Horsea', 1, '+', 'pond'], // 116
   ['Seadra', 3, '−', 'pond'], // 117
   ['Goldeen', 1, '−', 'pond'], // 118
@@ -129,14 +129,14 @@ const roster = [
   ['Electabuzz', 3, '+', 'ridge'], // 125
   ['Magmar', 3, '×', 'ridge'], // 126
   ['Pinsir', 3, '−', 'meadow'], // 127
-  ['Tauros', 3, '÷', 'meadow'], // 128
+  ['Tauros', 3, '÷', 'oasis'], // 128
   ['Magikarp', 1, '+', 'pond'], // 129
   ['Gyarados', 4, '÷', 'pond'], // 130
   ['Lapras', 4, '+', 'pond'], // 131
   ['Ditto', 2, '÷', 'meadow'], // 132
   ['Eevee', 1, '−', 'meadow'], // 133
   ['Vaporeon', 3, '÷', 'pond'], // 134
-  ['Jolteon', 3, '×', 'meadow'], // 135
+  ['Jolteon', 3, '×', 'oasis'], // 135
   ['Flareon', 3, '−', 'ridge'], // 136
   ['Porygon', 2, '×', 'ridge', true], // 137
   ['Omanyte', 2, '+', 'pond'], // 138
@@ -146,7 +146,7 @@ const roster = [
   ['Aerodactyl', 3, '÷', 'ridge', true], // 142
   ['Snorlax', 4, '+', 'meadow'], // 143
   ['Articuno', 4, '−', 'pond', true], // 144
-  ['Zapdos', 4, '×', 'ridge', true], // 145
+  ['Zapdos', 4, '×', 'oasis', true], // 145
   ['Moltres', 4, '÷', 'ridge', true], // 146
   ['Dratini', 1, '÷', 'pond'], // 147
   ['Dragonair', 2, '×', 'pond'], // 148

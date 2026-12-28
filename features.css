@@ -85,6 +85,35 @@ nav .pixel{width:1.35em;height:1.35em}
 #parkView::-webkit-scrollbar{display:none}
 #terrain{position:relative;overflow:hidden;background:#65b136 url("art/park.webp") center/100% 100%;image-rendering:pixelated;cursor:grab}
 #terrain:active{cursor:grabbing}
+.scenery{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.scenery i{position:absolute;display:block;opacity:0}
+.scenery .leaf{
+  width:.47%;height:.62%;background:#dbf872;box-shadow:inset 0 -2px #79be42;
+  clip-path:polygon(0 35%,32% 35%,32% 0,100% 0,100% 60%,70% 60%,70% 100%,0 100%);
+  animation:rustle 5.7s steps(60) infinite
+}
+.scenery .cascade{width:.14%;height:1.6%;background:#eaffff;animation:fall .94s ease-in infinite}
+.scenery .glint{
+  width:.55%;aspect-ratio:1;background:#fff;
+  clip-path:polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%);
+  animation:glimmer 3.1s steps(7) infinite
+}
+.scenery .sand{width:1.4%;height:.23%;background:#fff5b6;animation:drift 4s ease-in infinite}
+.scenery .ember{
+  width:.2%;aspect-ratio:1;background:#ffdb51;box-shadow:0 0 5px 2px #ff681fbf;
+  animation:rise 3.7s steps(42) infinite
+}
+@keyframes rustle{
+  0%,86%,100%{opacity:0}
+  12%,65%{opacity:.95}
+  29%{transform:translate(350%,710%) rotate(135deg)}
+  53%{transform:translate(110%,1360%) rotate(270deg)}
+  86%,100%{transform:translate(670%,2100%) rotate(395deg)}
+}
+@keyframes fall{12%,75%{opacity:.86}100%{opacity:0;transform:translateY(1010%)}}
+@keyframes glimmer{0%,48%,82%,100%{opacity:0;transform:scale(.35)}65%{opacity:1;transform:scale(1.15)}}
+@keyframes drift{18%{opacity:.6}56%,100%{opacity:0;transform:translate(430%,-240%) scaleX(1.65)}}
+@keyframes rise{9%,29%{opacity:.95}49%{transform:translate(440%,-1300%)}85%,100%{opacity:0;transform:translate(-290%,-2600%)}}
 .resident{position:absolute;display:block;transform:translate(-50%,-50%);aspect-ratio:1;cursor:pointer;border-radius:50%;z-index:1}
 button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brightness(1.12);z-index:2}
 .resident span{
@@ -126,13 +155,12 @@ button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brigh
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5%)}}
 @keyframes soar{0%,100%{transform:translateY(-8%)}50%{transform:translateY(-20%)}}
 #habitats{
-  position:absolute;display:flex;gap:clamp(5px,2vw,15px);width:min(575px,calc(100% - 20px - var(--left) - var(--right)));
+  position:absolute;display:flex;gap:clamp(5px,1.6vw,13px);width:min(674px,calc(100% - 20px - var(--left) - var(--right)));
   left:50%;bottom:calc(var(--bottom) + 20px);transform:translateX(-50%);z-index:4;
 }
-#habitats .key{flex:1;min-width:0;padding:5px 2px 8px;font-size:clamp(14px,3.6vw,21px);gap:6px;min-height:60px}
+#habitats .key{flex:1;min-width:0;padding:5px 2px 8px;font-size:clamp(15px,2.55vw,19px);gap:5px;min-height:60px}
 #habitats .key[aria-pressed=true]{background:#ffdd59;--lip:#eea230}
 #habitats .key[aria-pressed=true] small{background:#fff4c2}
-#habitats span{display:flex;align-items:center;gap:4px}
 #habitats small{font-size:.82em;padding:.19em .31em}
 #magnify{position:absolute;right:max(var(--side),var(--right));top:calc(var(--top) + 85px);display:grid;gap:10px;z-index:4}
 #magnify button{height:44px;min-width:44px;min-height:44px;font-size:28px;border-radius:13px}
@@ -148,9 +176,16 @@ button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brigh
 #visitCard .go{height:46px;min-width:78px;padding-inline:14px;font-size:18px}
 .dismiss{min-height:44px;min-width:37px}
 .dismiss svg{width:22px;height:22px}
+@media(max-width:640px),(max-height:540px) and (orientation:landscape){
+  #habitats .key{
+    display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;
+    gap:2px 5px;min-height:62px;font-size:clamp(14px,3.9vw,18px)
+  }
+  #habitats svg{width:24px;height:24px;justify-self:end}
+  #habitats small{justify-self:start}
+  #habitats span{grid-row:2;grid-column:span 2}
+}
 @media(max-width:550px){
-  #habitats .key{flex-direction:column;gap:2px;min-height:62px;font-size:clamp(14px,3.9vw,18px)}
-  #habitats svg{width:24px;height:24px}
   #visitCard{gap:6px;padding-inline:10px 3px}
   #visitCard strong{font-size:18px}
   #visitCard small{font-size:13px}
@@ -162,8 +197,9 @@ button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brigh
   [data-page=park] .bar{top:7px}
   [data-page=park] #title{font-size:20px;padding-block:3px 7px}
   #habitats{bottom:calc(var(--bottom) + 11px);width:min(465px,77%)}
-  #habitats .key{min-height:46px;font-size:17px}
-  #visitCard{bottom:calc(var(--bottom) + 68px);padding-block:5px 9px;width:min(400px,75%)}
+  #habitats .key{min-height:46px;font-size:14px;padding-block:2px 6px;row-gap:0}
+  #habitats svg{width:20px;height:20px}
+  #visitCard{bottom:calc(var(--bottom) + 75px);padding-block:5px 9px;width:min(400px,75%)}
   #visitCard canvas{width:42px;height:42px}
   #magnify{top:70px}
 }

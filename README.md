@@ -17,7 +17,7 @@ Open the installed game online once. Check **Settings** for “Ready to play off
 - Tap the speaker to read the question aloud with your device’s speech service. Available voices vary by device.
 - **By Pokémon** and **Auto** give each Pokémon its own operation and difficulty. Look for the sign in the **Pokédex** and tap an entry for its range and hearts. **Settings** also lets you practise one operation, cycle through all four with **Mixed** or choose a limit of 5, 10, 20, 50 or 100.
 - Pick a destination on the **Map** or choose a particular Pokémon in the **Pokédex**. Half-finished catches keep their hearts.
-- In **Park**, swipe or use **Meadow**, **Pond** and **Ridge**. Zoom with **+** and **−**. Tap a Pokémon to check its level and train it. From a caught Pokémon’s entry in the Pokédex, choose **Visit** to go straight to it.
+- In **Park**, swipe from the sunny **Meadow** past the waterfall **Pond** and palm-lined **Oasis** to the volcanic **Ridge**. Tap any habitat button to jump there. Zoom with **+** and **−**. Tap a Pokémon to check its level and train it. From a caught Pokémon’s entry in the Pokédex, choose **Visit** to go straight to it.
 - To clear your collection, choose **Settings → Reset progress → Reset game**. This keeps your preferences.
 - With a keyboard, use the number keys 1–4 to pick an answer by position. Press H for a hint, M for the map, D for the Pokédex, P for the park, R to read the question and Esc to close a window.
 
@@ -36,7 +36,7 @@ The highest tier includes carrying, borrowing and larger times tables. A correct
 
 ## Updating an existing game
 
-Open the installed app online and let it download the new artwork. Close and reopen it if the old pictures still appear. Keep the same installation so it can read your save. The artwork update preserves catches, levels, questions, retries and settings from the park release.
+Open the installed app online and let it download the new artwork. Close and reopen it if the old pictures still appear. Keep the same installation so it can read your save. The new park preserves catches, levels, questions, retries and settings from the previous park. Sandshrew, Exeggutor and 24 other species now live in the Oasis.
 
 Upgrading from the earlier three-heart game keeps completed levels. An unfinished two-out-of-three catch on a species that now takes two hearts becomes one out of two, so it still needs one more answer. This older save starts a fresh question in **By Pokémon** and **Auto**.
 
@@ -54,7 +54,7 @@ node tests/phone.cjs --chrome
 node tests/phone.cjs https://polishcube.github.io/pokemon-maths/
 ```
 
-The optional Chrome check requires installed Chrome. With Chrome and the repository history available, `node tests/upgrade.cjs` verifies the update from the previous offline release in a temporary profile. Add `--v2` to test the older three-heart release. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
+The optional Chrome check requires installed Chrome. With Chrome and the repository history available, `node tests/upgrade.cjs` verifies the update from the previous offline release in a temporary profile. Add `--v3` to test the first park or `--v2` for the older three-heart release. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
 
 ## Credits
 

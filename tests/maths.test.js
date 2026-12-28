@@ -31,7 +31,7 @@ test('Stable challenges and increasing number ranges across the entire Pokédex'
     const p=profiles[id],s=start();
     choose(s,id);
     assert.equal(p.name,species[id]);
-    assert.ok(['meadow','pond','ridge'].includes(p.home));
+    assert.ok(['meadow','pond','oasis','ridge'].includes(p.home));
     assert.ok(ops.includes(p.op));
     assert.equal(p.hearts,p.tier>2?3:2);
     assert.equal(p.limit,[10,20,50,100][p.tier-1]);

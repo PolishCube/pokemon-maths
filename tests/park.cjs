@@ -25,6 +25,8 @@ async function run(base) {
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:45000});
     await tap('#park');await pic('empty');
     assert.equal(await get('.resident').count(),0);
+    assert.equal(await get('#habitats button').count(),4);
+    assert.ok(await get('.scenery .cascade').count()>0);
     await tap('#begin');
     // Load a pre-update save containing three levels, partial catches and
     // a group of wild Pokémon that should not be in the park.
@@ -39,17 +41,22 @@ async function run(base) {
       },{caught,focus});
       await page.reload();await get('#answers button').first().waitFor();
     };
-    const ids = [25,12,19,37,133,143,26,7,54,61,79,118,131,4,42,74,104,150];
+    const ids = [25,12,19,37,133,143,26,7,54,61,79,118,131,4,42,74,104,150,27,103,84,111];
     await load(ids);
     assert.equal(await get('#count').textContent(),ids.length+'/151');
     await tap('#park');await pic('meadow');
     assert.equal(await get('.resident').count(),ids.length);
+    assert.equal(await get('.scenery').count(),0);
     assert.equal(await get('[data-pet="1"]').count(),0);
     assert.equal(await get('[data-pet="6"]').count(),0);
     await tap('[data-pet="25"]');await pic('visit');
     assert.match(await get('#visitCard').innerText(),/Level 3/);
     await tap('.dismiss');await tap('[data-home="pond"]');await pic('pond');
     await tap('[data-pet="7"]');await pic('squirtle');
+    await tap('[data-home="oasis"]');await pic('oasis');
+    assert.equal(await get('[data-home="oasis"] small').textContent(),'5');
+    await tap('[data-pet="27"]');
+    assert.match(await get('#visitCard').innerText(),/Sandshrew/);
     await tap('[data-home="ridge"]');await pic('ridge');
     await tap('#closer');await pic('zoom');
     await tap('#further');
@@ -73,9 +80,19 @@ async function run(base) {
     await tap('#park');
     assert.equal(await get('.resident').count(),151);
     await pic('full');
+    const homes={meadow:51,pond:36,oasis:26,ridge:38};
+    for(const [home,count] of Object.entries(homes)){
+      await tap('[data-home="'+home+'"]');
+      await get('[data-home="'+home+'"][aria-pressed=true]').waitFor();
+      assert.equal(await get('[data-home="'+home+'"] small').textContent(),String(count));
+      await pic('full-'+home);
+    }
+    await tap('[data-home="meadow"]');
     await size(320,568);await pic('small');
+    assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('#habitats .key'))
+      .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.dataset.home)),[]);
     await size(844,390);await pic('landscape');
-    await size(1536,1024);await pic('all');
+    await size(1774,887);await pic('all');
     const collisions = await page.evaluate(()=>{
       const bad = [];
       for (const el of document.querySelectorAll('.resident')) {

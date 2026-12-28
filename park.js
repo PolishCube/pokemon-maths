@@ -1,46 +1,72 @@
 import {profiles, species, isCaught, level, total, hearts} from './game.js';
 import {paint} from './sprites.js';
 
-export const homeNames = {meadow:'Meadow', pond:'Pond', ridge:'Ridge'};
-const icons = {meadow:'park',pond:'water',ridge:'rock'};
-const centre = {meadow:275,pond:768,ridge:1240};
-const width = 1536, height=1024;
+export const homeNames = {meadow:'Meadow', pond:'Pond', oasis:'Oasis', ridge:'Ridge'};
+const icons = {meadow:'park',pond:'water',oasis:'palm',ridge:'volcano'};
+const centre = {meadow:210,pond:660,oasis:1100,ridge:1546};
+const width = 1774, height = 887;
 const $ = id=>document.getElementById(id);
 
-// Walkable regions in the map artwork, in pixels. Each row is [y, left,
-// right, number of spots]. Extra high perches are reserved for fliers.
+// Coordinates follow the banks and ledges in art/park.webp.
+// Each row is [y, left, right, number of spots]. Reserve the sky for fliers.
 const bounds = {
   meadow:[
-    [226,253,433,4],[288,192,414,5],[350,132,410,6],[412,128,440,6],
-    [474,120,400,6],[536,94,450,7],[598,110,448,7],[660,177,400,5],
-    [722,224,396,4],[784,256,452,4]
+    [302,120,380,5],[362,58,348,6],[422,66,363,6],[482,45,365,6],
+    [542,68,370,6],[602,48,351,6],[662,63,360,6],[723,128,310,4]
   ],
   pond:[
-    [248,646,881,4],[325,604,916,5],[402,601,912,5],[479,597,911,5],
-    [556,625,918,5],[633,610,854,4],[710,603,883,5],[787,670,842,3]
+    [315,536,796,5],[380,505,777,5],[445,498,825,6],[510,528,797,5],
+    [575,492,803,6],[640,546,810,5],[705,525,742,4]
+  ],
+  oasis:[
+    [302,985,1231,4],[384,950,1273,5],[466,965,1290,5],
+    [548,947,1268,5],[630,971,1284,5],[712,994,1154,3]
   ],
   ridge:[
-    [240,1300,1360,2],[304,1145,1300,3],[368,1131,1311,4],
-    [432,1065,1375,6],[496,1130,1430,6],[560,1064,1360,6],
-    [624,1079,1364,5],[688,1051,1307,5],[752,1123,1259,3]
+    [311,1404,1664,4],[385,1374,1686,5],[459,1396,1712,5],
+    [533,1372,1682,5],[607,1365,1679,5],[681,1390,1631,4]
   ]
 };
-// Keep small groups in the middle of each clearing, within one phone view.
-// With larger populations fill the usable area out towards the banks.
-const clearings = {
-  meadow:[[268,472],[360,295],[180,613],[179,371],[374,561],[309,712],[303,220],[138,489],[380,410]],
-  pond:[[766,480],[657,310],[852,639],[638,564],[889,374],[704,735],[825,268],[600,407],[897,515]],
-  ridge:[[1248,486],[1156,648],[1298,299],[1378,510],[1111,443],[1269,701],[1162,337],[1322,585],[1148,545]]
-};
-
 const high = {
-  meadow:[[162,170,470,6],[229,90,193,3],[298,82,133,2]],
-  ridge:[[157,1066,1451,7],[217,1000,1232,5],[290,1400,1460,2],[365,1408,1468,2]]
+  meadow:[[166,73,311,5],[232,107,352,5]],
+  pond:[[218,546,626,2]],
+  oasis:[[221,983,1217,3]],
+  ridge:[[156,1392,1640,5],[227,1373,1693,6]]
 };
+// Keep the first few residents close together in the wide part of each
+// clearing so a portrait screen shows them without panning.
+const clearing = [[0,0],[102,-131],[-97,134],[-119,-96],[114,88],
+  [19,184],[-14,-164],[-128,13],[144,-23]];
+
 function spots(rows,air=false) {
   return rows.flatMap(([y,x1,x2,n])=>Array.from({length:n},(_,i)=>({x:x1+(x2-x1)*i/(n-1),y,air})));
 }
 const distance = (p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+
+// Lightweight, non-interactive accents at landmarks in the new panorama.
+function scenery(terrain) {
+  const marks={
+    leaf:[[56,136],[154,117],[239,89],[300,121],[83,242]],
+    cascade:[[723,89],[738,80],[746,68],[768,83],[787,67],[799,77]],
+    glint:[[540,438],[727,312],[695,369],[560,592],[745,490],[762,642],[593,180],[1022,225]],
+    sand:[[984,377],[1050,289],[1136,590],[1192,456],[1093,657]],
+    ember:[[1450,229],[1522,231],[1633,193],[1699,278],[1758,301],[1593,809],[1491,855],[1686,765]]
+  };
+  const layer=document.createElement('div');
+  layer.className='scenery';
+  layer.setAttribute('aria-hidden','true');
+  for(const [kind,points] of Object.entries(marks)){
+    points.forEach(([x,y],i)=>{
+      const bit=document.createElement('i');
+      bit.className=kind;
+      bit.style.left=x/width*100+'%';
+      bit.style.top=y/height*100+'%';
+      bit.style.animationDelay=(-i*1.713-.16)+'s';
+      layer.append(bit);
+    });
+  }
+  terrain.append(layer);
+}
 
 // Spread the first few catches over the clearing. As it fills up, use
 // smaller gaps, keeping a separate place for every member of the collection.
@@ -50,10 +76,10 @@ export function residents(state) {
     const ids = Object.keys(state.score).map(Number)
       .filter(id=>isCaught(state,id)&&profiles[id].home===home)
       .sort((a,b)=>Number(profiles[a].flies)-Number(profiles[b].flies)||a-b);
-    const open = ids.length<=clearings[home].length ?
-      clearings[home].slice(0,ids.length).map(([x,y])=>({x,y})):
-      [...spots(bounds[home]),...spots(high[home]||[],true)];
-    const middle = {x:centre[home],y:480};
+    const middle = {x:centre[home],y:475};
+    const open = ids.length<=clearing.length ?
+      clearing.slice(0,ids.length).map(([dx,dy])=>({x:middle.x+dx,y:middle.y+dy})):
+      [...spots(bounds[home]),...spots(high[home],true)];
     for (const p of open) p.clearance=250;
     for(const id of ids) {
       const flies=profiles[id].flies;
@@ -92,10 +118,11 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     <div id="visitCard" class="panel" aria-live="polite" hidden></div>
     <div id="habitats" role="group" aria-label="Habitats">
       ${locations.map(home=>`<button class="key" data-home="${home}">${icon(icons[home])}
-        <span>${homeNames[home]} <small>${pets.filter(p=>p.home===home).length}</small></span>
+        <span>${homeNames[home]}</span><small>${pets.filter(p=>p.home===home).length}</small>
       </button>`).join('')}
     </div>`);
   const view=$('parkView'), terrain=$('terrain'), card=$('visitCard');
+  if(moving())scenery(terrain);
   let current=initial?.home || 'meadow';
   let magnification=target && initial ? (initial.size<60 ? 2 : 1) : 0, selected=null;
   const tabs = Array.from($('habitats').children);
@@ -141,7 +168,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     terrain.append(el);
   }
   terrain.onclick=e=>{if(e.target===terrain&&pets.length)hideCard();};
-  const markers = {meadow:[.19,.5],pond:[.5,.5],ridge:[.81,.5]};
+  const markers = Object.fromEntries(locations.map(home=>[home,[centre[home]/width,.52]]));
   function locate(x,y,animate) {
     view.scrollTo({left:x*terrain.clientWidth-view.clientWidth/2,top:y*terrain.clientHeight-view.clientHeight/2,
       behavior:animate&&moving()?'smooth':'instant'});
@@ -152,7 +179,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   }
   function resize(point) {
     const zoom = [1,1.55,2.25,3.25][magnification];
-    const base = Math.max(view.clientWidth,view.clientHeight*1.5,740);
+    const base = Math.max(view.clientWidth,view.clientHeight*width/height,740);
     terrain.style.width=Math.ceil(base*zoom)+'px';
     terrain.style.height=Math.ceil(base*zoom*height/width)+'px';
     $('closer').disabled=magnification===3;
@@ -178,8 +205,14 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   };
   view.onscroll=()=>{
     if (terrain.clientWidth<=view.clientWidth*1.15) return;
-    const x=(view.scrollLeft+view.clientWidth/2)/terrain.clientWidth;
-    highlight(x<.34?'meadow':x>.66?'ridge':'pond');
+    // At the ends of a wide screen the camera hits an edge before
+    // the first or last habitat can be exactly centred.
+    const extent=terrain.clientWidth-view.clientWidth;
+    const offset=home=>Math.max(0,Math.min(extent,
+      markers[home][0]*terrain.clientWidth-view.clientWidth/2));
+    const distance=home=>Math.abs(offset(home)-view.scrollLeft);
+    const nearest=locations.reduce((a,b)=>distance(a)<=distance(b)?a:b);
+    if (nearest!==current) highlight(nearest);
   };
   // iPhone pans with native touch scrolling. Also support mouse dragging.
   let drag;
@@ -194,7 +227,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   };
   view.onlostpointercapture=()=>{drag=null;};
   highlight(current);
-  const position = ()=>initial && (target || initial.size<60) ? [initial.x/width,initial.y/height] : markers[current];
+  const position = ()=>initial && target ? [initial.x/width,initial.y/height] : markers[current];
   resize(position());
   if (target && initial) visit(initial,nodes.get(initial.id));
   if (!pets.length) {
