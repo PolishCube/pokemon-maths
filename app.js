@@ -215,7 +215,7 @@ function map() {
   });
 }
 function dex(filter='',scroll=0) {
-  show('dex',icon('dex')+'Pokédex',`<div class="search"><input type="search" id="find" autocomplete="off" aria-label="Find a Pokémon" placeholder="Name or number" maxlength="36"><span>${countText()} caught</span></div><div class="grid" id="grid"></div>`);
+  show('dex',icon('dex')+'Pokédex',`<div class="search"><input type="search" id="find" autocomplete="off" aria-label="Find a Pokémon" placeholder="Search" maxlength="36"><span>${countText()} caught</span></div><div class="grid" id="grid"></div>`);
   function list() {
     const query = $('find').value.trim().toLowerCase().replace(/^#/,'');
     const grid = $('grid');
