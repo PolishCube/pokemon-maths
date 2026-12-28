@@ -2,7 +2,7 @@
 
 The player-supplied Generation 1 guide is in [art/kanto.jpg](../art/kanto.jpg). The original JPEG acts as a sprite atlas. [sprites.js](../sprites.js) looks up each character by row and column and renders it over the current place. The opening Pikachu is a custom pixel drawing based on the guide, with open and closed eye frames in [starter.js](../starter.js). [tools/preview.cjs](../tools/preview.cjs) renders that drawing to the three app icon sizes.
 
-The four landscape assets below were generated with the built-in OpenAI image generation tool. The three location views use the route artwork as their visual reference. All four are saved locally in WebP format for offline play. The following blocks record the prompts used for the artwork.
+The five landscape assets below were generated with the built-in OpenAI image generation tool. The three location views use the route artwork as their visual reference. All five are saved locally in WebP format for offline play. The following blocks record the prompts used for the artwork.
 
 ## [art/routes.webp](../art/routes.webp)
 
@@ -35,4 +35,17 @@ Reimagine the MIDDLE panorama only as a warm and luminous sunset by the sea. Bea
 ```text
 Use case: illustration-story. New full-screen 3:2 landscape background plate for the maths game. Use the supplied original triptych as a colour and style reference. Create just ONE edge-to-edge landscape. The composition must change to allow for a large centred game dialog over the lower third. Move the horizon up to about 40 percent from the top of the whole canvas. The bottom 60 percent of the picture should be grass with sprays of gorgeous colourful wildflowers, and dark framing leaves on the far edges. Centre of the screen must be a broad peaceful area of empty sunlit grassy ground at 50-60% from top where a character will stand later. The sky spans the top third. Epic sweeping view, front view RPG encounter. No characters, no creatures, no UI, no borders or text. Beautifully crafted premium vibrant 16-bit pixel art with crisp chunky square pixels, visible steps, saturated luminous colour ramps, deep jewel toned shadows, masterful clustering, strong silhouettes. Clear even when cropped to show only the middle 40% of the image on a phone. No smudging.
 Reimagine the BOTTOM panorama only as a starry midnight mountain meadow. Rich magical indigo purple upper skies, mint aurora and a luminous moon left of the centre, bright stars, alpine snowy mountain peaks, a shimmering azure lake with stars reflected. Large pine trees frame at sides, glowing purple crystals, fireflies. Teal grass clearing starting from around 42% height to bottom. Glowing pale blue and purple wildflowers and delicate silver leaves at the foreground sides. One uninterrupted scene.
+```
+
+## [art/park.webp](../art/park.webp)
+
+The park is one continuous background. [park.js](../park.js) places the caught sprites on the grass, in the water, on the rocks or in the air. The game adds all movement and interactive elements.
+
+```text
+Use case: stylized-concept. New game world background for an original handheld pixel RPG. One beautiful UNINTERRUPTED 3:2 landscape overhead pixel art map of a lush private wildlife park in a sunlit fantasy valley. This picture IS the playable surface. Strongly top-down oblique view like a detailed 16-bit JRPG overworld. Fill the entire frame with terrain. No sky, no horizon, no margins. NO text, UI, people, creatures, animals, characters, grids, icons or panels. No buildings.
+Composition is important. Three large adjacent OPEN habitats, smoothly blended into each other, each occupying a third of the same connected scene. Designed to place many small character sprites over them later. Same scale throughout. Central 75 percent of image height consists of open, uncluttered walkable spaces.
+LEFT THIRD: broad fresh light green grassy meadow clearing with a few little yellow and pink flowers, surrounded at the extreme left, top, and bottom edges by massive rounded deciduous emerald trees, clusters of dark shrubs, pink blossoms and wildflowers. Open green play area.
+MIDDLE THIRD: a BIG long natural turquoise pond running from near the top to the bottom of the map. A cascading waterfall from forest cliffs at the top flows into the lake. Bright shallow edges, pale sandy beaches and smooth rocks. Small lily pads along banks, tiny glints of white sunlight on clear blue water. Leave most of the water beautifully clear and open. A little wooden footbridge over the narrow outlet at the very bottom edge.
+RIGHT THIRD: a broad peach and ochre sunlit rocky plateau bordered by tall copper-coloured layered crags, a dark cave opening at upper right, two or three clusters of amethyst crystals, warm red bushes and pine trees. Huge open sandy clearing in the middle of the right third, with stone ledges near outside edges only.
+Continuous organic transitions. Interesting detailed edge scenery, quiet interiors for tiny sprites. NO partitions or hard straight edges. Beautiful strong readable silhouettes, intentional pixel clusters, hand placed crisp chunky pixels with visible stair steps, brilliant turquoise and lime, deep cool indigo shadows, soft dappled light, a few decorative highlights, high-quality vibrant handcrafted pixel art. No blur or realism. Full bleed game background asset.
 ```

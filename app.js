@@ -1,5 +1,8 @@
-import {start, restore, tryAnswer, question, choose, nextWild, nextIn, species, dexNumber,
-  storageKey, isCaught, caughtCount, areas, areaOf, limits, hearts, answer, total} from './game.js';
+import {start, restore, tryAnswer, question, another, choose, nextWild, nextIn, species, dexNumber,
+  storageKey, isCaught, caughtCount, areas, areaOf, limits, hearts, answer, total, profiles,
+  challenge, level, partial, isRevealed, operators} from './game.js';
+import {groupHint} from './hints.js';
+import {openPark, homeNames} from './park.js';
 import {paint, ready} from './sprites.js';
 
 const $ = id => document.getElementById(id);
@@ -10,12 +13,14 @@ let state, saved = true, busy = false, offline = false, sound, speech;
 try { state = restore(localStorage.getItem(storageKey)); }
 catch { state = start(); saved = false; }
 const name = () => species[state.id];
-const score = () => state.score[state.id] || 0;
-const level = id => Math.floor((state.score[id] || 0) / hearts);
-const filled = () => state.won ? hearts : score() % hearts;
+const goal = ()=>hearts(state.id);
+const filled = () => state.won ? goal() : partial(state,state.id);
 const countText = () => caughtCount(state) + '/' + total;
 const moving = () => state.motion && !reduced.matches;
-const spoken = q => `What is ${q.a} ${q.op === '+' ? 'plus' : 'take away'} ${q.b}?`;
+const words = {'+':'plus','−':'take away','×':'times','÷':'divided by'};
+const operations = {'+':'Addition','−':'Subtraction','×':'Multiplication','÷':'Division'};
+const spoken = q => `What is ${q.a} ${words[q.op]} ${q.b}?`;
+const sayAnswer = q=>`${q.a} ${words[q.op]} ${q.b} equals ${answer(q)}.`;
 const announce = s => { $('message').textContent = s; };
 function save() {
   try { localStorage.setItem(storageKey, JSON.stringify(state)); saved = true; }
@@ -63,12 +68,12 @@ document.addEventListener('visibilitychange',()=>{
   if (document.hidden) { quiet(); sound?.suspend().catch(()=>{}); }
 });
 function heartBar(n, animate=false) {
-  return Array.from({length:hearts},(_,i)=>
+  return Array.from({length:goal()},(_,i)=>
     `<svg class="heart${i<n?' filled':''}${animate && i===n-1?' new':''}" aria-hidden="true"><use href="#i-heart"/></svg>`).join('');
 }
 function meter(animate) {
   $('meter').innerHTML = heartBar(filled(),animate);
-  $('meter').setAttribute('aria-label',`${filled()} of ${hearts} hearts`);
+  $('meter').setAttribute('aria-label',`${filled()} of ${goal()} hearts`);
   $('count').textContent = countText();
 }
 function hop(count=0) {
@@ -111,11 +116,12 @@ function equation(q,solved=false) {
   $('sum').classList.toggle('long',q.a>9 || q.b>9);
   $('sum').innerHTML = `<span>${q.a}</span><span class="op">${q.op}</span><span>${q.b}</span><span>=</span>`+
     (solved ? `<span class="solved">${answer(q)}</span>` : '<span class="mark">?</span>');
-  $('sum').setAttribute('aria-label',solved ? q.a+' '+q.op+' '+q.b+' equals '+answer(q) : spoken(q));
+  $('sum').setAttribute('aria-label',solved ? sayAnswer(q) : spoken(q));
 }
 
 function draw(focus=false) {
   const {id,q,wrong,won} = state;
+  const seen = isRevealed(state);
   document.body.classList.toggle('still',!state.motion);
   $('world').dataset.area = areaOf(id).id;
   $('name').textContent = name();
@@ -126,22 +132,32 @@ function draw(focus=false) {
   $('result').hidden = !won;
   $('hint').lastElementChild.textContent = won ? 'Info' : 'Hint';
   if (won) {
-    const first = level(id) === 1;
+    const first = level(state,id) === 1;
     const complete = caughtCount(state) === total;
-    $('reward').innerHTML = heartBar(hearts);
-    $('congrats').textContent = first ? name()+' caught!' : name()+' reached level '+level(id)+'!';
+    $('reward').innerHTML = heartBar(goal());
+    $('congrats').textContent = first ? name()+' caught!' : name()+' reached level '+level(state,id)+'!';
     $('summary').textContent = first && complete ? 'You caught all 151 Pokémon!' :
-      first ? dexNumber(id)+' added to your Pokédex.' : 'Three more hearts. Great training!';
+      first ? 'Visit '+name()+' in your park!' : 'You earned '+goal()+' more hearts!';
     $('next').innerHTML = (complete ? 'Keep training' : 'Next Pokémon')+' '+icon('next');
     if (focus) $('next').focus({preventScroll:true});
     return;
   }
   const training = isCaught(state,id);
-  const left = hearts-filled();
-  if (wrong.length) prompt('Try again. Tap Hint for help.','retry');
-  else if (!filled()) prompt(training ? 'Fill 3 hearts to level up!' : 'Fill 3 hearts to catch '+name()+'!');
+  const left = goal()-filled();
+  if (seen) prompt('The answer is '+answer(q)+'. Keep going!');
+  else if (wrong.length) {
+    const tip = wrong[0]>answer(q) ? 'Try a smaller number.' : 'Try a bigger number.';
+    prompt('One retry. '+tip,'retry');
+  } else if (!filled()) prompt('Fill '+goal()+' hearts to '+(training?'level up!':'catch '+name()+'!'));
   else prompt(`${left} more heart${left===1?'':'s'} to ${training?'level up':'catch '+name()}!`);
-  equation(q);
+  equation(q,seen);
+  $('another').hidden = !seen;
+  $('answers').hidden = seen;
+  if (seen) {
+    $('answers').replaceChildren();
+    if (focus) $('another').focus({preventScroll:true});
+    return;
+  }
   $('answers').innerHTML = q.choices.map(n=>
     `<button class="key${n>=100?' large':''}${wrong.includes(n)?' wrong':''}" data-value="${n}" ${wrong.includes(n)?'disabled':''}>${n}</button>`).join('');
   if (focus) $('answers').querySelector('button:not(:disabled)').focus({preventScroll:true});
@@ -153,21 +169,22 @@ function submit(button) {
   const q = state.q, value = Number(button.dataset.value), result = tryAnswer(state,value);
   if (result === 'ignore') return;
   save();
-  if (result === 'retry') {
+  if (result==='retry'||result==='missed') {
     effect('retry');
-    button.classList.add('wrong','new');
-    button.disabled = true;
-    const tip = value > answer(q) ? 'Try a smaller number.' : 'Try a bigger number.';
-    prompt(tip,'retry');
-    announce(tip+' '+spoken(q));
-    if (focus) $('answers').querySelector('button:not(:disabled)').focus({preventScroll:true});
+    draw(focus);
+    if (result==='retry') {
+      $('answers').querySelector('.wrong').classList.add('new');
+      announce($('prompt').textContent+' '+spoken(q));
+    } else {
+      announce(sayAnswer(q)+' Choose Next question to keep going.');
+    }
     return;
   }
   busy = true;
   meter(true);
   const won = state.won;
-  prompt(won ? 'Three hearts!' : 'That’s right!','ok');
-  announce('Correct! '+answer(q)+'. '+filled()+' hearts.');
+  prompt(won ? (goal()===2?'Two hearts!':'Three hearts!') : 'That’s right!','ok');
+  announce('Correct! '+answer(q)+'. '+filled()+' of '+goal()+' hearts.');
   equation(q,true);
   for (const option of $('answers').children) {
     option.disabled = true;
@@ -194,9 +211,23 @@ function go(id) {
   hop();
 }
 
+let stopPark;
+function leavePark() {
+  stopPark?.();
+  stopPark = null;
+  // Dialog content can hold up to 151 animated sprites.
+  if (modal.dataset.page==='park') content.replaceChildren();
+}
+modal.addEventListener('close',leavePark);
+function park(id) {
+  if (busy) return;
+  leavePark();
+  stopPark = openPark({state,show,icon,go,effect,moving},id);
+}
 function show(page,title,html) {
   if (busy) return;
   quiet();
+  if (modal.dataset.page==='park') leavePark();
   modal.dataset.page = page;
   $('title').innerHTML = title;
   content.innerHTML = html;
@@ -226,9 +257,10 @@ function dex(filter='',scroll=0) {
       const caught = isCaught(state,id);
       el.className = 'tile'+(caught?' caught':'')+(state.id === id?' active':'');
       el.dataset.id = id;
-      const suffix = caught?'Lv. '+level(id):(state.score[id]||0)+'/3';
-      el.innerHTML = `<small>${dexNumber(id)} · ${suffix}</small><canvas></canvas>${species[id]}`;
-      el.setAttribute('aria-label',species[id]+(caught?', caught, level '+level(id):', '+(state.score[id]||0)+' hearts'));
+      const suffix = caught?'Lv. '+level(state,id):partial(state,id)+'/'+hearts(id);
+      const task = profiles[id];
+      el.innerHTML = `<small><span class="operator-badge" data-op="${task.op}">${task.op}</span>${dexNumber(id)} · ${suffix}</small><canvas></canvas>${species[id]}`;
+      el.setAttribute('aria-label',species[id]+', '+operations[task.op]+(caught?', caught, level '+level(state,id):', '+partial(state,id)+' of '+hearts(id)+' hearts'));
       paint(el.querySelector('canvas'),id);
       el.onclick = ()=>info(id,$('find').value,content.scrollTop);
       grid.append(el);
@@ -242,17 +274,24 @@ function dex(filter='',scroll=0) {
 }
 function info(id,filter='',scroll=0) {
   const caught = isCaught(state,id);
+  const p = profiles[id];
+  const current = challenge(state,id);
   show('info',species[id],`<div class="centre">
     <div class="portrait ${caught?'caught':''}"><canvas id="preview"></canvas><strong>${dexNumber(id)} · ${areaOf(id).name}</strong>
-    <div>${caught?'Caught · Level '+level(id):'Wild'} · ${(state.score[id]||0)%hearts}/3 hearts ${caught?'to level up':'to catch'}</div></div>
+    <div>${caught?'Level '+level(state,id):'Wild'} · ${partial(state,id)}/${hearts(id)} hearts ${caught?'to level up':'to catch'}</div></div>
+    <strong>${p.op} ${operations[p.op]} up to ${p.limit}</strong>
+    ${current.op!==p.op||current.limit!==p.limit ? '<div class="subtle">Practice setting · '+(operations[current.op]||'Mixed')+' up to '+current.limit+'</div>':''}<br>
     <button id="pick" class="key go">${caught?'Train':'Find'} ${species[id]}${icon('next')}</button><br>
+    ${caught?'<button class="link" id="visit">Visit in the '+homeNames[p.home]+'</button><br>':''}
     <button class="link" id="return">Back to Pokédex</button></div>`);
   paint($('preview'),id);
   $('pick').onclick = ()=>go(id);
+  if (caught) $('visit').onclick = ()=>park(id);
   $('return').onclick = ()=>dex(filter,scroll);
 }
 function hint() {
   const {a,b,op} = state.q;
+  if (op==='×'||op==='÷') return groupHint(state.q,show,icon,effect,()=>modal.close());
   const add = op === '+', n = add?a+b:a, right = answer(state.q);
   const action = add ? `Start with ${a} blue. Add ${b} yellow. How many altogether?` :
     `Start with ${a}. Cross out ${b}. How many are left?`;
@@ -263,7 +302,7 @@ function hint() {
     <p class="centre subtle">${tip} ${right?(add?'Tap every dot to count.':'Tap the blue dots to count.'): 'There are none left.'}</p>
     <div class="centre">
       <div class="readout" id="counted" aria-live="polite">Counted <strong>0</strong></div>
-      <button id="back" class="key go">Try the sum ${icon('next')}</button>
+      <button id="back" class="key go">${isRevealed(state)?'Go back':'Try the sum'} ${icon('next')}</button>
     </div>`);
   let counted = 0;
   for(let i=0;i<n;i++) {
@@ -293,10 +332,12 @@ function settings() {
   show('settings','Settings',`
     <h3>Practise</h3>
     <div id="modes" class="options" role="group" aria-label="Practise">
-      <button data-mode="add">Add</button><button data-mode="sub">Take away</button><button data-mode="mix">Mixed</button>
+      <button data-mode="auto">By Pokémon</button><button data-mode="mix">Mixed</button>
+      ${Object.entries(operators).map(([mode,op])=>`<button data-mode="${mode}" aria-label="${operations[op]}" title="${operations[op]}">${op}</button>`).join('')}
     </div>
     <h3>Numbers up to</h3>
-    <div id="limits" class="options" role="group" aria-label="Numbers up to">${limits.map(n=>`<button data-limit="${n}">${n}</button>`).join('')}</div>
+    <div id="limits" class="options" role="group" aria-label="Numbers up to">${limits.map(n=>`<button data-limit="${n}">${n||'Auto'}</button>`).join('')}</div>
+    <p id="practice" class="subtle" aria-live="polite"></p>
     <div class="row"><span>Sound effects</span><button id="sound" class="toggle" aria-label="Sound effects"></button></div>
     <div class="row"><span>Animations</span><button id="motion" class="toggle" aria-label="Animations"></button></div>
     <div class="links"><button class="key" id="how">How to play</button><button class="key go" id="done">Done</button></div>
@@ -308,6 +349,8 @@ function settings() {
       $(prop).textContent = state[prop]?'On':'Off';
       $(prop).setAttribute('aria-pressed',state[prop]);
     }
+    const {op,limit}=challenge(state);
+    $('practice').textContent=name()+' · '+(operations[op]||'Mixed questions')+' up to '+limit+' · '+goal()+' hearts';
     updateStatus();
   };
   function update(prop,value) {
@@ -333,15 +376,16 @@ function settings() {
     $('reset').onclick = ()=>{
       const {limit,mode,sound,motion} = state;
       state = {...start(),limit,mode,sound,motion};
-      if (limit!==10 || mode!=='mix') state.q=question(state,null);
+      if (limit || mode!=='auto') state.q=question(state,null);
       save(); draw(); modal.close();
     };
   };
 }
 function help() {
-  show('help','How to play',`<p>Tap the answer to earn a heart. Fill three hearts to catch a Pokémon. You can try as often as you like.</p>
-    <p>Tap the speaker to hear a question or use <b>Hint</b> to count it out. Use <b>Settings</b> to practise adding, taking away or both.</p>
-    <p>Open the <b>Map</b> to explore all three places. Pick any Pokémon in your <b>Pokédex</b> to find it. Catch all 151 or train a favourite to earn more levels.</p>
+  show('help','How to play',`<p>Tap the right answer to earn a heart. Each Pokémon needs two or three hearts. Stronger Pokémon ask harder questions.</p>
+    <p>You get one retry. Miss again and you’ll see the answer. Tap <b>Next question</b> to keep playing. You keep your hearts.</p>
+    <p>Use the speaker to hear the question or <b>Hint</b> to count, make groups or share dots. In <b>Settings</b>, choose <b>By Pokémon</b> and <b>Auto</b> for each Pokémon’s own challenge. You can also practise one operation or mix all four.</p>
+    <p>Explore the <b>Map</b> or find a Pokémon in the <b>Pokédex</b>. Visit your catches in the <b>Park</b>. Tap a Pokémon there to train it.</p>
     <p><b>On iPhone</b>, open in Safari and use Share → Add to Home Screen. Turn on Open as Web App if shown. Open the app online until Settings says it’s ready offline.</p>
     <p class="subtle">Progress stays in this browser or installed app. PokéMaths is an unofficial fan-made maths game.</p>
     <button class="link" id="return">Back to settings</button>`);
@@ -355,13 +399,19 @@ modal.addEventListener('click',e=>{
   if (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) modal.close();
 });
 $('voice').onclick = ()=>{
-  if (!busy) read(state.won ? $('congrats').textContent : spoken(state.q));
+  if (!busy) read(state.won ? $('congrats').textContent : isRevealed(state)?sayAnswer(state.q):spoken(state.q));
 };
 $('friend').onclick = ()=>{ if (!busy) {effect('bounce');hop(5);} };
 $('settings').onclick = ()=>{if(!busy)settings();};
 $('hint').onclick = ()=>{if(!busy)state.won?info(state.id):hint();};
 $('map').onclick = ()=>{if(!busy)map();};
 $('dex').onclick = ()=>{if(!busy)dex();};
+$('park').onclick = ()=>park();
+$('another').onclick = ()=>{
+  if (busy || !isRevealed(state)) return;
+  quiet();another(state);save();draw($('another').matches(':focus-visible'));
+  announce(spoken(state.q));
+};
 $('answers').onclick = e=>submit(e.target.closest('button'));
 $('next').onclick = ()=>go(nextWild(state));
 document.addEventListener('keydown',e=>{
@@ -370,6 +420,7 @@ document.addEventListener('keydown',e=>{
   if (e.key==='h') $('hint').click();
   if (e.key==='m') map();
   if (e.key==='d') dex();
+  if (e.key==='p') park();
   if (e.key==='r') $('voice').click();
 });
 if ('serviceWorker' in navigator) {

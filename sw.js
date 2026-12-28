@@ -1,8 +1,8 @@
 // Keep this installation independent from the other PolishCube games.
 const prefix = 'pokemon-maths:'+self.registration.scope+':';
-const cacheName = prefix + 'v2';
+const cacheName = prefix + 'v3';
 const files = [
-  './','./index.html','./manifest.webmanifest','./style.css','./app.js','./game.js','./sprites.js','./starter.js',
+  './','./index.html','./manifest.webmanifest','./style.css','./app.js','./game.js','./roster.js','./park.js','./hints.js','./features.css','./art/park.webp','./sprites.js','./starter.js',
   './art/fredoka-500.woff2','./art/fredoka-600.woff2','./art/fredoka-700.woff2','./art/kanto.jpg','./art/meadow.webp','./art/coast.webp','./art/peak.webp','./art/routes.webp',
   './art/icon-180.png','./art/icon-192.png','./art/icon-512.png'
 ];

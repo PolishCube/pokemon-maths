@@ -1,0 +1,97 @@
+const {webkit,chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const server = require('../tools/serve.cjs')();
+const chrome = process.argv.includes('--chrome');
+const live = process.argv.find(s=>s.startsWith('https://'));
+const out = 'tests/bin/'+(live?'live-':'')+(chrome?'chrome':'webkit')+'/park';
+fs.mkdirSync(out,{recursive:true});
+async function run(base) {
+  const browser = chrome ? await chromium.launch({channel:'chrome'}) : await webkit.launch();
+  try {
+    const page = await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
+    const errors = [];
+    page.on('pageerror',e=>{console.error(e.message);errors.push(e.message);});
+    page.setDefaultTimeout(8000);
+    const get = s=>page.locator(s);
+    const tap = s=>get(s).tap();
+    const pic = async name=>{
+      await page.evaluate(()=>document.fonts.ready);
+      await page.screenshot({path:out+'/'+name+'.png'});
+    };
+    const size = async (width,height)=>{await page.setViewportSize({width,height});await page.waitForTimeout(150);};
+    await page.goto(base);
+    await get('#answers button').first().waitFor();
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:45000});
+    await tap('#park');await pic('empty');
+    assert.equal(await get('.resident').count(),0);
+    await tap('#begin');
+    // Load a pre-update save containing three levels, partial catches and
+    // a group of wild Pokémon that should not be in the park.
+    const load = async (caught,focus=25)=>{
+      await page.evaluate(({caught,focus})=>{
+        const score = Object.fromEntries(caught.map(n=>[n,3]));
+        score[25]=9;
+        if (!score[1])score[1]=2;
+        if (!score[6])score[6]=1;
+        const s={id:focus,score,sound:false,motion:false,mode:'mix',limit:10};
+        localStorage.setItem('polishcube.pokemon-maths.v1',JSON.stringify(s));
+      },{caught,focus});
+      await page.reload();await get('#answers button').first().waitFor();
+    };
+    const ids = [25,12,19,37,133,143,26,7,54,61,79,118,131,4,42,74,104,150];
+    await load(ids);
+    assert.equal(await get('#count').textContent(),ids.length+'/151');
+    await tap('#park');await pic('meadow');
+    assert.equal(await get('.resident').count(),ids.length);
+    assert.equal(await get('[data-pet="1"]').count(),0);
+    assert.equal(await get('[data-pet="6"]').count(),0);
+    await tap('[data-pet="25"]');await pic('visit');
+    assert.match(await get('#visitCard').innerText(),/Level 3/);
+    await tap('.dismiss');await tap('[data-home="pond"]');await pic('pond');
+    await tap('[data-pet="7"]');await pic('squirtle');
+    await tap('[data-home="ridge"]');await pic('ridge');
+    await tap('#closer');await pic('zoom');
+    await tap('#further');
+    await size(1440,900);await pic('wide');
+    await tap('[data-pet="150"]');await tap('#train');
+    assert.equal(await get('#name').textContent(),'Mewtwo');
+    assert.equal(await get('#sum .op').textContent(),'÷');
+    await size(390,844);await pic('divide');
+    await tap('#hint');await pic('divide-hint');
+    const qty = await get('.bead').count(), groups = await get('.basket').count();
+    for(let j=0;j<qty/groups;j++) await tap('#deal');
+    assert.match(await get('#counted').textContent(),/= /);
+    assert.equal(await get('.there').count(),qty);
+    await pic('shared');await tap('#back');
+    await tap('#dex');await pic('dex');
+    await tap('[data-id="25"]');await pic('details');
+    await tap('#visit');await pic('from-dex');
+    assert.ok(await get('[data-pet="25"]').evaluate(el=>el.classList.contains('selected')));
+    await tap('#close');
+    await load(Array.from({length:151},(_,i)=>i+1));
+    await tap('#park');
+    assert.equal(await get('.resident').count(),151);
+    await pic('full');
+    await size(320,568);await pic('small');
+    await size(844,390);await pic('landscape');
+    await size(1536,1024);await pic('all');
+    const collisions = await page.evaluate(()=>{
+      const bad = [];
+      for (const el of document.querySelectorAll('.resident')) {
+        const r = el.getBoundingClientRect();
+        const target = document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        if (target?.closest('.resident')!==el) bad.push([el.dataset.pet,target?.outerHTML.slice(0,100)]);
+      }
+      return bad;
+    });
+    assert.deepEqual(collisions,[]);
+    await tap('#close');await size(320,568);await tap('#dex');await pic('small-dex');
+    await tap('#close');await tap('#settings');await pic('small-settings');
+    assert.deepEqual(errors,[]);
+    console.log('PASS legacy saves, all 151 residents, habitats, zoom, train, sharing and park links',base);
+  }finally{await browser.close();}
+}
+const start=base=>run(base).catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(server.listening)server.close();});
+if(live)start(live);
+else server.listen(0,'127.0.0.1',()=>start('http://127.0.0.1:'+server.address().port+'/pokemon-maths/'));

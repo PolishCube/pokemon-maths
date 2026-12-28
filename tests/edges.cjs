@@ -14,13 +14,13 @@ async function run(base) {
     await page.screenshot({path:'tests/bin/safe.png'});
     const setCase = async (id,won=false) => {
       await page.evaluate(async({id,won})=>{
-        const {start,storageKey} = await import('./game.js');
+        const {start,storageKey,hearts} = await import('./game.js');
         const s = start();
         s.id = id;
         s.won = won;
-        s.limit = 100;
-        s.score = Object.fromEntries(Array.from({length:151},(_,i)=>[i+1,3]));
-        s.score[id] = won ? 3 : 2;
+        s.mode = 'sub'; s.limit = 100;
+        s.score = Object.fromEntries(Array.from({length:151},(_,i)=>[i+1,hearts(i+1)]));
+        s.score[id] = won ? hearts(id) : hearts(id)-1;
         s.q = {a:100,b:100,op:'−',choices:[1,0,100,10]};
         localStorage.setItem(storageKey,JSON.stringify(s));
       },{id,won});
@@ -35,7 +35,7 @@ async function run(base) {
       await page.evaluate(s=>document.documentElement.style.cssText=s,safe);
       await page.screenshot({path:'tests/bin/full-'+width+'.png'});
       const issues=await page.evaluate(()=>{
-        const all = ['#meter','#challenge','#name','#prompt','#dex','#map','#hint','#sum','#answers','.label','nav'];
+        const all = ['#meter','#challenge','#name','#prompt','#dex','#map','#park','#hint','#sum','#answers','.label','nav'];
         return all.filter(s=>{const e=document.querySelector(s);return e.scrollWidth>e.clientWidth+1 || (s!=='.label' && e.scrollHeight>e.clientHeight+2);});
       });
       assert.deepEqual(issues,[],'Layout at '+width+' × '+height+' overflows for '+issues.join(', '));

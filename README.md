@@ -2,7 +2,7 @@
 
 [Play PokéMaths](https://polishcube.github.io/pokemon-maths/)
 
-Catch Pikachu in Sunny Meadow, explore Sunset Bay and visit Crystal Peak. Each correct answer earns one heart. Three hearts catch the Pokémon. Collect all 151 or train a favourite by earning three more hearts per level.
+Catch Pikachu in Sunny Meadow, explore Sunset Bay and visit Crystal Peak. Each correct answer earns a heart. Fill two or three hearts to catch a Pokémon or train it up a level. Visit your catches in **Park** to see them roaming, swimming and flying.
 
 ## On iPhone
 
@@ -12,12 +12,31 @@ Open the installed game online once. Check **Settings** for “Ready to play off
 
 ## How to play
 
-- Tap the right answer. Try again as often as you like. Tap **Hint** to count the dots. For taking away, count the ones without a line through them.
+- Each question gives you one try and one retry. After two misses the answer appears. Choose **Next question** to continue. You keep any hearts you already earned.
+- Tap **Hint** to count dots for adding and taking away, count equal groups for multiplication or share dots into baskets for division. Division always gives a whole number.
 - Tap the speaker to read the question aloud with your device’s speech service. Available voices vary by device.
-- In **Settings**, choose **Add**, **Take away** or **Mixed**. Set the largest number to 5, 10, 20, 50 or 100. Mixed starts at 10 and alternates between the two operations. Subtraction always gives a whole number of zero or more.
+- **By Pokémon** and **Auto** give each Pokémon its own operation and difficulty. Look for the sign in the **Pokédex** and tap an entry for its range and hearts. **Settings** also lets you practise one operation, cycle through all four with **Mixed** or choose a limit of 5, 10, 20, 50 or 100.
 - Pick a destination on the **Map** or choose a particular Pokémon in the **Pokédex**. Half-finished catches keep their hearts.
+- In **Park**, swipe or use **Meadow**, **Pond** and **Ridge**. Zoom with **+** and **−**. Tap a Pokémon to check its level and train it. From a caught Pokémon’s entry in the Pokédex, choose **Visit** to go straight to it.
 - To clear your collection, choose **Settings → Reset progress → Reset game**. This keeps your preferences.
-- With a keyboard, use the number keys 1–4 to pick an answer by position. Press H for a hint, M for the map, D for the Pokédex, R to read the question and Esc to close a window.
+- With a keyboard, use the number keys 1–4 to pick an answer by position. Press H for a hint, M for the map, D for the Pokédex, P for the park, R to read the question and Esc to close a window.
+
+## How the challenge grows
+
+The [roster](roster.js) assigns one operation and a game difficulty to each species. These tiers are specific to PokéMaths. In automatic play the range applies to the total for addition and multiplication, or the starting number for subtraction and division.
+
+| Tier | Hearts | Number range | Example |
+| --- | --- | --- | --- |
+| 1 | 2 | 2–10 | Pikachu · 4 + 3 |
+| 2 | 2 | 11–20 | Ivysaur · 16 − 7 |
+| 3 | 3 | 21–50 | Raichu · 6 × 7 |
+| 4 | 3 | 51–100 | Mewtwo · 72 ÷ 9 |
+
+The highest tier includes carrying, borrowing and larger times tables. A correct answer on the retry earns the same heart as a first-try answer.
+
+## Updating an existing game
+
+Open the installed app online, then close and reopen it if the new **Park** button is missing. Keep the same installation so it can read your save. Old catches, levels, sound and animation settings carry over. An unfinished two-out-of-three catch on a species that now takes two hearts becomes one out of two, so it still needs one more answer. The update starts a fresh question in **By Pokémon** and **Auto**.
 
 ## Local development
 
@@ -33,7 +52,7 @@ node tests/phone.cjs --chrome
 node tests/phone.cjs https://polishcube.github.io/pokemon-maths/
 ```
 
-The optional Chrome check requires installed Chrome. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
+The optional Chrome check requires installed Chrome. With Chrome and the repository history available, `node tests/upgrade.cjs` verifies the update from the previous offline release in a temporary profile. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
 
 ## Credits
 
