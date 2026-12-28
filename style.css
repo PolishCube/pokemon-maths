@@ -25,7 +25,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #004cbe;outline-offse
 svg{width:1.4em;height:1.4em;flex-shrink:0;pointer-events:none}
 .symbols{position:absolute;width:0;height:0}
 .pixel,.sparks svg,.heart{shape-rendering:crispEdges}
-canvas{image-rendering:pixelated;display:block}
+canvas{image-rendering:auto;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .world{
   --space:clamp(14px,3vw,42px);

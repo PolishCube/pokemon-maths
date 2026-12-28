@@ -36,7 +36,9 @@ The highest tier includes carrying, borrowing and larger times tables. A correct
 
 ## Updating an existing game
 
-Open the installed app online, then close and reopen it if the new **Park** button is missing. Keep the same installation so it can read your save. Old catches, levels, sound and animation settings carry over. An unfinished two-out-of-three catch on a species that now takes two hearts becomes one out of two, so it still needs one more answer. The update starts a fresh question in **By Pokémon** and **Auto**.
+Open the installed app online and let it download the new artwork. Close and reopen it if the old pictures still appear. Keep the same installation so it can read your save. The artwork update preserves catches, levels, questions, retries and settings from the park release.
+
+Upgrading from the earlier three-heart game keeps completed levels. An unfinished two-out-of-three catch on a species that now takes two hearts becomes one out of two, so it still needs one more answer. This older save starts a fresh question in **By Pokémon** and **Auto**.
 
 ## Local development
 
@@ -52,8 +54,8 @@ node tests/phone.cjs --chrome
 node tests/phone.cjs https://polishcube.github.io/pokemon-maths/
 ```
 
-The optional Chrome check requires installed Chrome. With Chrome and the repository history available, `node tests/upgrade.cjs` verifies the update from the previous offline release in a temporary profile. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
+The optional Chrome check requires installed Chrome. With Chrome and the repository history available, `node tests/upgrade.cjs` verifies the update from the previous offline release in a temporary profile. Add `--v2` to test the older three-heart release. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
 
 ## Credits
 
-This is an unofficial fan-made educational game. Pokémon and its characters belong to their respective owners. The supplied Generation 1 guide provides the character art. The [art notes](docs/artwork.md) describe the sprite renderer and list the generated backgrounds. [Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) is bundled under the [SIL Open Font License](art/OFL.txt) via [Fontsource](https://fontsource.org/fonts/fredoka).
+This is an unofficial fan-made educational game. Pokémon and its characters belong to their respective owners. All 151 character illustrations come from the player-supplied Red and Green sheet compiled by macuarrorro. The [art notes](docs/artwork.md) describe the sprite renderer and list the generated backgrounds. [Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) is bundled under the [SIL Open Font License](art/OFL.txt) via [Fontsource](https://fontsource.org/fonts/fredoka).

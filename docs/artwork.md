@@ -1,6 +1,10 @@
 # Game art
 
-The player-supplied Generation 1 guide is in [art/kanto.jpg](../art/kanto.jpg). The original JPEG acts as a sprite atlas. [sprites.js](../sprites.js) looks up each character by row and column and renders it over the current place. The opening Pikachu is a custom pixel drawing based on the guide, with open and closed eye frames in [starter.js](../starter.js). [tools/preview.cjs](../tools/preview.cjs) renders that drawing to the three app icon sizes.
+The player supplied a 4050 × 2729 PNG named `pocket_monsters_red_pocket_monsters_green_by_macuarrorro_de9fozg.png`. Its Red and Green collection provides all 151 illustrations. The sheet credits Pokémon, Nintendo, Creatures Inc. and GAME FREAK inc. The filename attributes the compilation to macuarrorro.
+
+The first ten rows each contain fifteen species. Mew sits alone in the centre of the last row. The cutouts retain the original pixel dimensions. The extraction uses the blank cards and surrounding gradient to isolate each character and make the background transparent. The game packs the cutouts into [one WebP atlas](../art/kanto-red-green.webp) with space between neighbours. [frames.js](../frames.js) stores each rectangle in Pokédex order. [sprites.js](../sprites.js) draws it in encounters, the Pokédex and the park. The encounter adds a brief blink for Pikachu when animations are enabled.
+
+The [first guide](../art/kanto.jpg) and [pixel drawing](../starter.js) are retained for earlier versions and the existing Home Screen icon. [tools/preview.cjs](../tools/preview.cjs) renders that icon, checks all 151 sprites for transparency and creates a contact sheet with both Pikachu expressions.
 
 The five landscape assets below were generated with the built-in OpenAI image generation tool. The three location views use the route artwork as their visual reference. All five are saved locally in WebP format for offline play. The following blocks record the prompts used for the artwork.
 

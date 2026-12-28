@@ -8,7 +8,8 @@ async function preview() {
     page.on('pageerror',e=>console.error(e.message));
     await page.goto('http://127.0.0.1:'+server.address().port+'/pokemon-maths/game.js');
     const icons = await page.evaluate(async () => {
-      const {sprite, ready,paint} = await import('./sprites.js');
+      const {ready,paint} = await import('./sprites.js');
+      const {drawStarter} = await import('./starter.js');
       const {species} = await import('./game.js');
       await ready;
       document.body.innerHTML = '';
@@ -18,11 +19,22 @@ async function preview() {
         cell.style.height='114px';
         const c = document.createElement('canvas');
         paint(c,i);
-        c.style = 'image-rendering:pixelated;display:block;width:88px;height:88px;object-fit:contain;margin:auto';
+        if(c.height<150 || c.width<75)throw Error('Wrong sprite dimensions for '+species[i]);
+        const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        let solid=0,clear=0;
+        for(let j=3;j<pixels.length;j+=4) {
+          if(pixels[j]===255)solid++;
+          if(!pixels[j])clear++;
+        }
+        if(solid<1900 || clear<250)throw Error('Check transparency on '+species[i]);
+        c.style = 'display:block;width:88px;height:88px;object-fit:contain;margin:auto';
         cell.append(c,i+' '+species[i]);
         document.body.append(cell);
       }
-      const s = sprite(25);
+      // Keep the existing pixel-art Home Screen icon.
+      const s = document.createElement('canvas');
+      s.width=70;s.height=63;
+      drawStarter(s.getContext('2d'),false);
       const icon = document.createElement('canvas');
       const ctx = icon.getContext('2d');
       const imgs = {};
@@ -36,10 +48,12 @@ async function preview() {
         ctx.drawImage(s,0,0,56,56,0,n*.04,n,n);
         imgs[n]=icon.toDataURL('image/png').split(',')[1];
       }
-      const hero = document.createElement('canvas');
-      paint(hero,25);
-      hero.style='grid-column:span 4;image-rendering:pixelated;width:350px;height:315px;margin:auto';
-      document.body.append(hero);
+      for (const closed of [false,true]) {
+        const hero = document.createElement('canvas');
+        paint(hero,25,closed);
+        hero.style='grid-column:span 4;width:350px;height:315px;object-fit:contain;margin:auto';
+        document.body.append(hero);
+      }
       return imgs;
     });
     for (const [size,bytes] of Object.entries(icons)) fs.writeFileSync('art/icon-'+size+'.png',Buffer.from(bytes,'base64'));

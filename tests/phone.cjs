@@ -53,6 +53,7 @@ async function run(base) {
     };
     await load();
     assert.equal(await get('#name').textContent(),'Pikachu');
+    assert.deepEqual(await get('#sprite').evaluate(el=>[el.width,el.height]),[222,200]);
     const issues = [];
     for (const [w,h] of [[390,844],[320,568],[375,667],[430,932],[568,320],[667,375],[844,390],[1024,768],[768,1024],[1440,900],[1366,720]]) {
       issues.push(...await layout(w,h));
@@ -138,7 +139,9 @@ async function run(base) {
       const name = (await caches.keys()).find(s=>s.startsWith('pokemon-maths:'));
       return (await (await caches.open(name)).keys()).map(req=>req.url);
     });
-    assert.ok(cached.includes(base) && cached.some(s=>s.endsWith('art/kanto.jpg')));
+    assert.ok(cached.includes(base) && cached.some(s=>s.endsWith('art/kanto-red-green.webp')));
+    assert.ok(cached.some(s=>s.endsWith('frames.js')));
+    assert.ok(!cached.some(s=>s.endsWith('art/kanto.jpg')));
     assert.ok(cached.some(s=>s.endsWith('art/park.webp')));
     if (chrome) await ctx.setOffline(true);
     else if (!live) {
