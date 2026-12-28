@@ -1,0 +1,139 @@
+const {webkit, chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const server = require('../tools/serve.cjs')();
+const live = process.argv.find(s=>s.startsWith('https://'));
+const chrome = process.argv.includes('--chrome');
+const out = 'tests/bin/'+(live?'live-':'')+(chrome?'chrome':'webkit');
+fs.mkdirSync(out,{recursive:true});
+
+async function run(base) {
+  const browser = chrome ? await chromium.launch({channel:'chrome'}) : await webkit.launch();
+  try {
+    const ctx = await browser.newContext({isMobile:true,hasTouch:true,deviceScaleFactor:1,viewport:{width:390,height:844}});
+    const page = await ctx.newPage();
+    const errors = [];
+    page.setDefaultTimeout(12000);
+    page.on('pageerror',e=>{console.error(e);errors.push(e.message);});
+    page.on('response',r=>{if(r.status()>=400)errors.push(r.url()+' '+r.status());});
+    page.on('console',m=>{if(m.type()==='error')console.error(m.text());});
+    const get = selector=>page.locator(selector);
+    const tap = selector=> get(selector).tap();
+    const visible = async selector=>get(selector).waitFor({state:'visible'});
+    const snapshot = async name=>{
+      await page.evaluate(()=>document.fonts.ready);
+      await page.screenshot({path:out+'/'+name+'.png'});
+    };
+    const load = async()=>{
+      await page.goto(base);
+      await visible('#name');
+    };
+    const session = ()=>page.evaluate(()=>JSON.parse(localStorage.getItem('polishcube.pokemon-maths.v1')));
+    const answer = async (wrong=false)=>{
+      const {a,b,op} = await get('#sum').evaluate(el=>({a:Number(el.children[0].textContent),op:el.children[1].textContent,b:Number(el.children[2].textContent)}));
+      const value = op==='+'?a+b:a-b;
+      await get('#answers button'+(wrong?':not([data-value="'+value+'"])':'[data-value="'+value+'"]')).first().tap();
+      if(!wrong)await page.waitForFunction(()=>!document.querySelector('#sum .solved') || !document.querySelector('#result').hidden);
+    };
+    const layout = async (w,h)=>{
+      await page.setViewportSize({width:w,height:h});
+      const issues = await page.evaluate(()=>{
+        const errors = [];
+        for(const el of document.querySelectorAll('button:not(dialog *),#challenge,.label,#sum,#sprite,#answers,#prompt,.logo')) {
+          const r=el.getBoundingClientRect();
+          if(!r.width||!r.height) continue;
+          if(r.x < -1 || r.right>innerWidth+1 || r.y< -1 || r.bottom>innerHeight+1 || el.scrollWidth > el.clientWidth+2)
+            errors.push([el.id||el.innerText,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),el.scrollWidth,el.clientWidth]);
+        }
+        return errors;
+      });
+      await snapshot('view-'+w+'-'+h);
+      if(issues.length)console.log('layout',w,h,issues);
+      return issues;
+    };
+    await load();
+    assert.equal(await get('#name').textContent(),'Pikachu');
+    const issues = [];
+    for (const [w,h] of [[390,844],[320,568],[375,667],[430,932],[568,320],[667,375],[844,390],[1024,768],[768,1024],[1440,900],[1366,720]]) {
+      issues.push(...await layout(w,h));
+    }
+    if(process.argv.includes('--views'))return;
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>!!navigator.serviceWorker?.controller,null,{timeout:60000});
+    await page.evaluate(async()=>{const c=await caches.open('meridian-collection:unrelated:test');await c.put('./other',new Response('ok'));});
+    await tap('#settings');await snapshot('settings');
+    assert.match(await get('#offline').innerText(),/Ready to play offline/);
+    await tap('#sound');await tap('#motion');await tap('#done');
+    await answer(true);
+    await snapshot('retry');
+    assert.equal(await get('.wrong').count(),1);
+    await tap('#hint');await snapshot('hint');
+    assert.equal(await get('.dot').count(),7);
+    await tap('.dot:first-child');
+    assert.match(await get('#counted').innerText(),/1/);
+    await tap('#back');
+    await answer();
+    assert.equal((await session()).score[25],1);
+    assert.equal((await session()).q.op,'−');
+    await tap('#hint');await snapshot('takeaway');
+    assert.equal(await get('.out').count(),(await session()).q.b);
+    await tap('#close');
+    await page.reload();await visible('#name');
+    assert.equal(await get('#meter .filled').count(),1);
+    await answer();await answer();
+    await visible('#result');await snapshot('caught');
+    assert.equal(await get('#count').textContent(),'1/151');
+    await page.reload();await visible('#result');
+    await tap('#next');await snapshot('second');
+    assert.equal(await get('#name').textContent(),'Bulbasaur');
+    await tap('#map');await snapshot('map');
+    await tap('[data-route="1"]');await snapshot('coast');
+    assert.equal(await get('#name').textContent(),'Squirtle');
+    await tap('#dex');await snapshot('dex');
+    assert.equal(await get('.tile').count(),151);
+    await get('#find').fill('mew');
+    assert.equal(await get('.tile').count(),2);
+    await tap('[data-id="151"]');await snapshot('mew-entry');
+    await tap('#pick');await snapshot('peak');
+    assert.equal(await get('#name').textContent(),'Mew');
+    await tap('#settings');await tap('[data-mode="sub"]');await tap('[data-limit="100"]');await tap('#done');
+    await snapshot('big');await tap('#hint');await snapshot('big-hint');await tap('#close');
+    assert.equal((await session()).limit,100);
+    assert.equal((await session()).q.op,'−');
+    await answer();
+    await tap('#settings');await tap('[data-mode="add"]');await tap('[data-limit="5"]');await tap('#done');
+    assert.equal((await session()).q.op,'+');
+    // On Windows, WebKit's network switch can abort navigation before
+    // a service worker receives it. For the local run take down the origin.
+    const cached = await page.evaluate(async()=>{
+      const name = (await caches.keys()).find(s=>s.startsWith('pokemon-maths:'));
+      return (await (await caches.open(name)).keys()).map(req=>req.url);
+    });
+    assert.ok(cached.includes(base) && cached.some(s=>s.endsWith('art/kanto.jpg')));
+    if (chrome) await ctx.setOffline(true);
+    else if (!live) {
+      server.close();
+      server.closeAllConnections();
+    }
+    await page.reload();await visible('#name');
+    assert.equal(await get('#name').textContent(),'Mew');
+    await answer();
+    await tap('#map');await tap('[data-route="0"]');
+    await tap('#dex');await tap('[data-id="25"]');await tap('#pick');
+    await answer();await answer();await answer();
+    assert.equal((await session()).score[25],6);
+    assert.equal(await get('#count').textContent(),'1/151');
+    assert.ok(await page.evaluate(async()=>await caches.has('meridian-collection:unrelated:test')));
+    await tap('#settings');await tap('#erase');await tap('#keep');
+    assert.equal((await session()).score[25],6);
+    await tap('#settings');await tap('#erase');await tap('#reset');
+    assert.equal(await get('#count').textContent(),'0/151');
+    assert.equal((await session()).limit,5);
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(issues,[]);
+    console.log('PASS touch, layout, catching, hints, settings, save, training, reset and',chrome||!live?'offline play':'offline cache',base);
+  } finally {await browser.close();}
+}
+const start = base=>run(base).catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(server.listening)server.close();});
+if(live)start(live);
+else server.listen(0,'127.0.0.1',()=>start('http://127.0.0.1:'+server.address().port+'/pokemon-maths/'));

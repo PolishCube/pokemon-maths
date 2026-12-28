@@ -1,0 +1,40 @@
+# PokéMaths
+
+[Play PokéMaths](https://polishcube.github.io/pokemon-maths/)
+
+Catch Pikachu in Sunny Meadow, explore Sunset Bay and visit Crystal Peak. Each correct answer earns one heart. Three hearts catch the Pokémon. Collect all 151 or train a favourite by earning three more hearts per level.
+
+## On iPhone
+
+Open the [game](https://polishcube.github.io/pokemon-maths/) in Safari. Use **Share → Add to Home Screen**, turn on **Open as Web App** if offered and tap **Add**. See [Apple’s iPhone guide](https://support.apple.com/en-au/guide/iphone/iph42ab2f3a7/ios).
+
+Open the installed game online once. Check **Settings** for “Ready to play offline.” Progress and settings stay in the current browser or installed app. Safari and the Home Screen app can have separate saves. Clearing site data can remove them.
+
+## How to play
+
+- Tap the right answer. Try again as often as you like. Tap **Hint** to count the dots. For taking away, count the ones without a line through them.
+- Tap the speaker to read the question aloud with your device’s speech service. Available voices vary by device.
+- In **Settings**, choose **Add**, **Take away** or **Mixed**. Set the largest number to 5, 10, 20, 50 or 100. Mixed starts at 10 and alternates between the two operations. Subtraction always gives a whole number of zero or more.
+- Pick a destination on the **Map** or choose a particular Pokémon in the **Pokédex**. Half-finished catches keep their hearts.
+- To clear your collection, choose **Settings → Reset progress → Reset game**. This keeps your preferences.
+- With a keyboard, use the number keys 1–4 to pick an answer by position. Press H for a hint, M for the map, D for the Pokédex, R to read the question and Esc to close a window.
+
+## Local development
+
+Run `node tools/serve.cjs` and visit [the local game](http://127.0.0.1:8087/pokemon-maths/). The site uses native modules and a service worker. All game assets are in this repository. GitHub Pages publishes the root of `main`. Update the file list and increment the cache version in `sw.js` when publishing changes.
+
+Use Node.js 24 with Playwright to test. The checks use a temporary profile, exercise the phone layout, cut the connection to the local server for offline play, and write screenshots to `tests/bin`.
+
+```sh
+npm install
+npx playwright install webkit
+npm test
+node tests/phone.cjs --chrome
+node tests/phone.cjs https://polishcube.github.io/pokemon-maths/
+```
+
+The optional Chrome check requires installed Chrome. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
+
+## Credits
+
+This is an unofficial fan-made educational game. Pokémon and its characters belong to their respective owners. The supplied Generation 1 guide provides the character art. The [art notes](docs/artwork.md) describe the sprite renderer and list the generated backgrounds. [Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) is bundled under the [SIL Open Font License](art/OFL.txt) via [Fontsource](https://fontsource.org/fonts/fredoka).

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#239dff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PokéMaths">
+  <meta name="description" content="Catch 151 Pokémon by practising addition and subtraction in three colourful places.">
+  <title>PokéMaths · Catch them with maths!</title>
+  <link rel="icon" href="art/icon-192.png">
+  <link rel="apple-touch-icon" href="art/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="art/fredoka-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-ball" viewBox="0 0 24 24"><path fill="#202644" d="M8 0h8v1h3v2h2v2h2v3h1v8h-1v3h-2v2h-2v2h-3v1H8v-1H5v-2H3v-2H1v-3H0V8h1V5h2V3h2V1h3z"/>
+      <path fill="#f34a41" d="M8 2h8v1h3v2h1v1h1v2h1v3H2V8h1V6h1V5h1V4h1V3h2z"/>
+      <path fill="#b62348" d="M18 4h1v1h1v1h1v2h1v3h-6V9h2z"/>
+      <path fill="#fff" d="M7 4h4v1H9v1H7v2H5V6h1V5h1zM2 13h20v3h-1v2h-1v1h-1v1h-1v1h-2v1H8v-1H6v-1H5v-1H4v-1H3v-2H2z"/>
+      <path fill="#b0caea" d="M17 13h5v3h-1v2h-1v1h-1v1h-1v1h-2v1H8v-1H6v-1H5v-1h8v-1h3v-2h1z"/>
+      <path fill="#202644" d="M9 8h6v1h1v1h1v4h-1v1h-1v1H9v-1H8v-1H7v-4h1V9h1z"/><path fill="#fff" d="M10 10h4v4h-4z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 15 16"><path fill="currentColor" d="M2 1h4v1h1v1h1V2h1V1h4v1h1v1h1v5h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V9H1V8H0V3h1V2h1z"/>
+      <path fill="var(--h)" d="M2 3h4v1h1v1h1V4h1V3h4v5h-1v1h-1v1h-1v1H9v1H8v1H7v-1H6v-1H5v-1H4V9H3V8H2z"/>
+      <path fill="var(--hs)" d="M12 4h1v4h-1v1h-1v1h-1v1H9v1H8v1H7v-1H6v-1h2v-1h1V9h1V8h1V7h1z"/>
+      <path fill="#fff" d="M3 4h2v1H4v1H3z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path fill="#252846" d="m1 5 7-3 8 3 7-3v17l-7 3-8-3-7 3z"/><path fill="#ffdf87" d="m3 6 5-2v13l-5 2zm13 1 5-2v13l-5 2z"/>
+      <path fill="#fff0aa" d="m8 4 8 3v13l-8-3z"/><path fill="#48c58b" d="M3 16v-5h2V9h3v4H6v3zm10 2v-4h2v-2h3v2h3v3l-5 2z"/>
+      <path fill="#4fb6f2" d="M8 17v-3h2v-2h1v-2h3v3h-2v2h-2v3z"/>
+      <path fill="#212a4a" d="M12 1h6v1h1v1h1v5h-1v1h-1v1h-1v1h-1v2h-2v-2h-1v-1h-1V9h-1V8h-1V3h1V2h1z"/>
+      <path fill="#ff584e" d="M13 2h4v1h1v1h1v3h-1v1h-1v1h-1v1h-2V9h-1V8h-1V7h-1V4h1V3h1z"/><path fill="white" d="M14 4h2v3h-2z"/></symbol>
+    <symbol id="i-dex" viewBox="0 0 24 24"><path fill="#222643" d="M4 1h16v1h2v20h-2v1H4v-1H2V2h2z"/>
+      <path fill="#f75053" d="M4 3h16v18H4z"/><path fill="#a6314c" d="M4 10h6V8h10v2h-9v2H4zm12 0h2v11h-2z"/>
+      <path fill="#222643" d="M6 4h4v1h1v3h-1v1H6V8H5V5h1zM6 13h8v6H6z"/>
+      <path fill="#54e7ff" d="M6 5h4v3H6z"/><path fill="white" d="M6 5h2v1H6zM4 3h16v1H4z"/>
+      <path fill="#ffdb43" d="M12 5h2v2h-2zm-5 9h6v4H7z"/><path fill="#62f88d" d="M15 5h2v2h-2z"/></symbol>
+    <symbol id="i-hint" viewBox="0 0 24 24"><path fill="#272844" d="M9 1h6v1h3v2h2v2h1v6h-1v2h-2v2h-1v5h-2v2H9v-2H7v-5H6v-2H4v-2H3V6h1V4h2V2h3z"/>
+      <path fill="#ffcc31" d="M9 3h6v1h2v1h1v2h1v5h-2v2h-2v2H9v-2H7v-2H5V7h1V5h1V4h2z"/>
+      <path fill="#fff17b" d="M9 3h6v1h2v6h-2v2H8v-1H5V7h1V5h1V4h2z"/><path fill="#fff" d="M9 5h3v1h-2v1H9v2H7V7h1V6h1z"/>
+      <path fill="#da831b" d="M11 16v-4H9V9h1v2h4V9h1v3h-2v4z"/><path fill="#b8cbe7" d="M9 18h6v2H9z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 12 12"><path fill="#fffede" d="M5 0h2v3h1v1h1v1h3v2H9v1H8v1H7v3H5V9H4V8H3V7H0V5h3V4h1V3h1z"/><path fill="#ffdf37" d="M5 3h2v2h2v2H7v2H5V7H3V5h2z"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><path fill="currentColor" d="M2 8h4l6-5h1v18h-1l-6-5H2z"/><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="m9 1 6 0 .6 3.1 2 .85 2.65-1.76 3 5.2-2.45 2V13l2.45 2.1-3 5.2-2.8-1.34-1.9 1L15 23H9l-.55-3.04-2-1-2.7 1.34-3-5.2L3.2 13v-2.61L.75 8.4l3-5.2L6.4 5l2-.9zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  </svg>
+  <div class="world" id="world" data-area="meadow">
+    <div class="land" aria-hidden="true"></div>
+    <header>
+      <h1 class="logo"><svg aria-hidden="true" class="pixel"><use href="#i-ball"/></svg><span>Poké<b>Maths</b></span></h1>
+      <div class="utilities">
+        <button id="voice" class="key square" aria-label="Read aloud" title="Read aloud"><svg><use href="#i-voice"/></svg></button>
+        <button id="settings" class="key square" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
+      </div>
+    </header>
+    <main>
+      <section id="encounter" aria-label="Wild Pokémon">
+        <div class="label"><strong id="name"></strong><span id="meter" role="img"></span></div>
+        <div class="stage">
+          <div class="shadow"></div>
+          <div class="sparks" aria-hidden="true">
+            <svg><use href="#i-spark"/></svg><svg><use href="#i-spark"/></svg>
+            <svg><use href="#i-spark"/></svg><svg><use href="#i-spark"/></svg>
+          </div>
+          <button id="friend" aria-label="Greet Pikachu"><canvas id="sprite"></canvas></button>
+          <div id="burst" aria-hidden="true"></div>
+        </div>
+      </section>
+      <div class="controls">
+        <section class="panel" id="challenge" aria-label="Maths challenge">
+          <div id="quiz">
+            <p id="prompt"></p>
+            <div id="sum" role="img"></div>
+            <div id="answers" role="group" aria-label="Choose the answer"></div>
+          </div>
+          <div id="result" hidden>
+            <span id="reward"></span>
+            <h2 id="congrats"></h2>
+            <p id="summary"></p>
+            <button class="key go" id="next">Next Pokémon <svg><use href="#i-next"/></svg></button>
+          </div>
+        </section>
+        <nav aria-label="Game">
+          <button id="map" class="key"><svg class="pixel"><use href="#i-map"/></svg>Map</button>
+          <button id="dex" class="key"><svg class="pixel"><use href="#i-dex"/></svg>Pokédex <span id="count"></span></button>
+          <button id="hint" class="key"><svg class="pixel"><use href="#i-hint"/></svg><span>Hint</span></button>
+        </nav>
+      </div>
+    </main>
+    <div id="message" role="status" aria-live="polite" class="sr"></div>
+    <noscript>Enable JavaScript to play PokéMaths.</noscript>
+  </div>
+  <dialog id="modal" class="panel" aria-labelledby="title">
+    <div class="bar">
+      <h2 id="title"></h2>
+      <button id="close" class="key square" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>

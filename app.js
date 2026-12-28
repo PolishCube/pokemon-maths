@@ -1,0 +1,390 @@
+import {start, restore, tryAnswer, question, choose, nextWild, nextIn, species, dexNumber,
+  storageKey, isCaught, caughtCount, areas, areaOf, limits, hearts, answer, total} from './game.js';
+import {paint, ready} from './sprites.js';
+
+const $ = id => document.getElementById(id);
+const icon = name => `<svg class="pixel" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const modal = $('modal'), content = $('content');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let state, saved = true, busy = false, offline = false, sound, speech;
+try { state = restore(localStorage.getItem(storageKey)); }
+catch { state = start(); saved = false; }
+const name = () => species[state.id];
+const score = () => state.score[state.id] || 0;
+const level = id => Math.floor((state.score[id] || 0) / hearts);
+const filled = () => state.won ? hearts : score() % hearts;
+const countText = () => caughtCount(state) + '/' + total;
+const moving = () => state.motion && !reduced.matches;
+const spoken = q => `What is ${q.a} ${q.op === '+' ? 'plus' : 'take away'} ${q.b}?`;
+const announce = s => { $('message').textContent = s; };
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify(state)); saved = true; }
+  catch { saved = false; }
+}
+
+// Short, non-musical effects. Create the context only on a user gesture.
+function effect(type) {
+  if (!state.sound || document.hidden) return;
+  try {
+    sound ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (sound.state === 'suspended') sound.resume().catch(()=>{});
+    const [begin,end,duration] = {
+      tap:[490,320,.06], bounce:[368,860,.15], success:[480,1270,.2],
+      caught:[270,1850,.42], retry:[292,180,.15]
+    }[type];
+    const osc = sound.createOscillator(), amp = sound.createGain(), t = sound.currentTime;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(begin,t);
+    osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+    amp.gain.setValueAtTime(.001,t);
+    amp.gain.exponentialRampToValueAtTime(.095,t+.01);
+    amp.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    osc.connect(amp).connect(sound.destination);
+    osc.start(t);osc.stop(t+duration+.01);
+  } catch { /* Audio is optional. */ }
+}
+function quiet() {
+  if (speech) window.speechSynthesis?.cancel();
+  speech = null;
+}
+function read(text) {
+  quiet();
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { help(); return; }
+  speech = new SpeechSynthesisUtterance(text);
+  speech.lang = 'en-AU';
+  speech.rate = .87;
+  speech.onerror = e=>{
+    if (e.utterance === speech && !['canceled','interrupted'].includes(e.error) && !state.won)
+      prompt('No voice available. Try Hint.','retry');
+  };
+  speechSynthesis.speak(speech);
+}
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) { quiet(); sound?.suspend().catch(()=>{}); }
+});
+function heartBar(n, animate=false) {
+  return Array.from({length:hearts},(_,i)=>
+    `<svg class="heart${i<n?' filled':''}${animate && i===n-1?' new':''}" aria-hidden="true"><use href="#i-heart"/></svg>`).join('');
+}
+function meter(animate) {
+  $('meter').innerHTML = heartBar(filled(),animate);
+  $('meter').setAttribute('aria-label',`${filled()} of ${hearts} hearts`);
+  $('count').textContent = countText();
+}
+function hop(count=0) {
+  if (!moving()) return;
+  $('friend').classList.remove('hopping');
+  void $('friend').offsetWidth;
+  $('friend').classList.add('hopping');
+  for (let i=0;i<count;i++) {
+    const angle = (i / count) * Math.PI * 2, d = 75+Math.random()*(count>8?155:60);
+    const star = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    star.innerHTML = '<use href="#i-spark"/>';
+    star.style.setProperty('--x',Math.cos(angle)*d+'px');
+    star.style.setProperty('--y',Math.sin(angle)*d+'px');
+    star.style.setProperty('--turn',Math.floor(Math.random()*220)+'deg');
+    star.style.animationDelay = Math.random()*.16+'s';
+    $('burst').append(star);
+    setTimeout(()=>star.remove(),1100);
+  }
+}
+function catchBall() {
+  if (!moving()) return;
+  const ball = document.createElement('div');
+  ball.className = 'catch-ball';
+  ball.innerHTML = icon('ball');
+  const stage = $('friend').parentElement;
+  stage.append(ball);
+  stage.classList.add('catching');
+  setTimeout(()=>{
+    stage.classList.remove('catching');
+    ball.remove();
+    hop(22);
+  },1020);
+}
+
+function prompt(text,cls='') {
+  $('prompt').className = cls;
+  $('prompt').textContent = text;
+}
+function equation(q,solved=false) {
+  $('sum').classList.toggle('long',q.a>9 || q.b>9);
+  $('sum').innerHTML = `<span>${q.a}</span><span class="op">${q.op}</span><span>${q.b}</span><span>=</span>`+
+    (solved ? `<span class="solved">${answer(q)}</span>` : '<span class="mark">?</span>');
+  $('sum').setAttribute('aria-label',solved ? q.a+' '+q.op+' '+q.b+' equals '+answer(q) : spoken(q));
+}
+
+function draw(focus=false) {
+  const {id,q,wrong,won} = state;
+  document.body.classList.toggle('still',!state.motion);
+  $('world').dataset.area = areaOf(id).id;
+  $('name').textContent = name();
+  $('friend').setAttribute('aria-label','Greet '+name());
+  paint($('sprite'),id);
+  meter(false);
+  $('quiz').hidden = won;
+  $('result').hidden = !won;
+  $('hint').lastElementChild.textContent = won ? 'Info' : 'Hint';
+  if (won) {
+    const first = level(id) === 1;
+    const complete = caughtCount(state) === total;
+    $('reward').innerHTML = heartBar(hearts);
+    $('congrats').textContent = first ? name()+' caught!' : name()+' reached level '+level(id)+'!';
+    $('summary').textContent = first && complete ? 'You caught all 151 Pokémon!' :
+      first ? dexNumber(id)+' added to your Pokédex.' : 'Three more hearts. Great training!';
+    $('next').innerHTML = (complete ? 'Keep training' : 'Next Pokémon')+' '+icon('next');
+    if (focus) $('next').focus({preventScroll:true});
+    return;
+  }
+  const training = isCaught(state,id);
+  const left = hearts-filled();
+  if (wrong.length) prompt('Try again. Tap Hint for help.','retry');
+  else if (!filled()) prompt(training ? 'Fill 3 hearts to level up!' : 'Fill 3 hearts to catch '+name()+'!');
+  else prompt(`${left} more heart${left===1?'':'s'} to ${training?'level up':'catch '+name()}!`);
+  equation(q);
+  $('answers').innerHTML = q.choices.map(n=>
+    `<button class="key${n>=100?' large':''}${wrong.includes(n)?' wrong':''}" data-value="${n}" ${wrong.includes(n)?'disabled':''}>${n}</button>`).join('');
+  if (focus) $('answers').querySelector('button:not(:disabled)').focus({preventScroll:true});
+}
+function submit(button) {
+  if (busy || modal.open || !button || button.disabled) return;
+  quiet();
+  const focus = button.matches(':focus-visible');
+  const q = state.q, value = Number(button.dataset.value), result = tryAnswer(state,value);
+  if (result === 'ignore') return;
+  save();
+  if (result === 'retry') {
+    effect('retry');
+    button.classList.add('wrong','new');
+    button.disabled = true;
+    const tip = value > answer(q) ? 'Try a smaller number.' : 'Try a bigger number.';
+    prompt(tip,'retry');
+    announce(tip+' '+spoken(q));
+    if (focus) $('answers').querySelector('button:not(:disabled)').focus({preventScroll:true});
+    return;
+  }
+  busy = true;
+  meter(true);
+  const won = state.won;
+  prompt(won ? 'Three hearts!' : 'That’s right!','ok');
+  announce('Correct! '+answer(q)+'. '+filled()+' hearts.');
+  equation(q,true);
+  for (const option of $('answers').children) {
+    option.disabled = true;
+    option.classList.add(option===button?'right':'faded');
+  }
+  effect(won?'caught':'success');
+  if (result==='caught') catchBall();
+  else hop(won?24:6);
+  setTimeout(()=>{
+    busy = false;
+    draw(focus);
+    announce(won ? $('congrats').textContent+' '+$('summary').textContent : spoken(state.q));
+  }, result==='caught' && moving()?1060:760);
+}
+function go(id) {
+  if (busy) return;
+  quiet();
+  choose(state,id);
+  save();
+  if (modal.open) modal.close();
+  draw();
+  announce(name()+'. '+spoken(state.q));
+  effect('bounce');
+  hop();
+}
+
+function show(page,title,html) {
+  if (busy) return;
+  quiet();
+  modal.dataset.page = page;
+  $('title').innerHTML = title;
+  content.innerHTML = html;
+  content.scrollTop = 0;
+  if (!modal.open) modal.showModal();
+  $('close').focus({preventScroll:true});
+}
+function map() {
+  show('map',icon('map')+'Choose a place',areas.map((a,i)=>
+    `<button class="route" data-route="${i}" style="--pos:${i*50}%">
+      ${a===areaOf(state.id)?'<span class="here">You are here</span>':''}
+      <span class="row">${a.name}<small>${caughtCount(state,a)} / ${a.route.length}</small></span>
+    </button>`).join(''));
+  content.querySelectorAll('.route').forEach((el,i)=>{
+    el.onclick = ()=>go(areas[i]===areaOf(state.id) && !state.won ? state.id : nextIn(state,areas[i]));
+  });
+}
+function dex(filter='',scroll=0) {
+  show('dex',icon('dex')+'Pokédex',`<div class="search"><input type="search" id="find" autocomplete="off" aria-label="Find a Pokémon" placeholder="Name or number" maxlength="36"><span>${countText()} caught</span></div><div class="grid" id="grid"></div>`);
+  function list() {
+    const query = $('find').value.trim().toLowerCase().replace(/^#/,'');
+    const grid = $('grid');
+    grid.replaceChildren();
+    for (let id = 1; id <= total; id++) {
+      if (!species[id].toLowerCase().includes(query) && !dexNumber(id).includes(query)) continue;
+      const el = document.createElement('button');
+      const caught = isCaught(state,id);
+      el.className = 'tile'+(caught?' caught':'')+(state.id === id?' active':'');
+      el.dataset.id = id;
+      const suffix = caught?'Lv. '+level(id):(state.score[id]||0)+'/3';
+      el.innerHTML = `<small>${dexNumber(id)} · ${suffix}</small><canvas></canvas>${species[id]}`;
+      el.setAttribute('aria-label',species[id]+(caught?', caught, level '+level(id):', '+(state.score[id]||0)+' hearts'));
+      paint(el.querySelector('canvas'),id);
+      el.onclick = ()=>info(id,$('find').value,content.scrollTop);
+      grid.append(el);
+    }
+    if (!grid.children.length) grid.innerHTML = '<p style="grid-column:1/-1">No matches. Try a different name or number.</p>';
+  }
+  $('find').value = filter;
+  $('find').oninput = list;
+  list();
+  content.scrollTop = scroll;
+}
+function info(id,filter='',scroll=0) {
+  const caught = isCaught(state,id);
+  show('info',species[id],`<div class="centre">
+    <div class="portrait ${caught?'caught':''}"><canvas id="preview"></canvas><strong>${dexNumber(id)} · ${areaOf(id).name}</strong>
+    <div>${caught?'Caught · Level '+level(id):'Wild'} · ${(state.score[id]||0)%hearts}/3 hearts ${caught?'to level up':'to catch'}</div></div>
+    <button id="pick" class="key go">${caught?'Train':'Find'} ${species[id]}${icon('next')}</button><br>
+    <button class="link" id="return">Back to Pokédex</button></div>`);
+  paint($('preview'),id);
+  $('pick').onclick = ()=>go(id);
+  $('return').onclick = ()=>dex(filter,scroll);
+}
+function hint() {
+  const {a,b,op} = state.q;
+  const add = op === '+', n = add?a+b:a, right = answer(state.q);
+  const action = add ? `Start with ${a} blue. Add ${b} yellow. How many altogether?` :
+    `Start with ${a}. Cross out ${b}. How many are left?`;
+  const tip = n > 10 ? 'Each full row has 10 dots.' : '';
+  show('hint',icon('hint')+'Count it out',`
+    <p>${action}</p>
+    <div class="counting ${n<=10?'small':n>20?'dense':''}" id="dots"></div>
+    <p class="centre subtle">${tip} ${right?(add?'Tap every dot to count.':'Tap the blue dots to count.'): 'There are none left.'}</p>
+    <div class="centre">
+      <div class="readout" id="counted" aria-live="polite">Counted <strong>0</strong></div>
+      <button id="back" class="key go">Try the sum ${icon('next')}</button>
+    </div>`);
+  let counted = 0;
+  for(let i=0;i<n;i++) {
+    const out = !add && i>=right;
+    const dot = document.createElement('button');
+    dot.className = 'dot'+(out?' out':add && i>=a?' extra':'');
+    dot.disabled = out;
+    dot.setAttribute('aria-label',out?'Taken away':'Count dot '+(i+1));
+    dot.onclick = ()=>{
+      dot.disabled = true;
+      dot.textContent = ++counted;
+      dot.classList.add('seen');
+      $('counted').textContent = counted === right ? `${a} ${op} ${b} = ${right}` : 'Counted '+counted;
+      effect('tap');
+    };
+    $('dots').append(dot);
+  }
+  if (!right) $('counted').textContent = a+' '+op+' '+b+' = 0';
+  $('back').onclick = ()=>modal.close();
+}
+
+function updateStatus() {
+  if ($('offline')) $('offline').textContent = (saved?'Progress saves on this device.':'Saving is unavailable. Keep this window open.')+
+    (offline?' Ready to play offline.':('serviceWorker' in navigator?' Keep the game online until it’s ready for offline play.':' Offline installation is unavailable in this browser.'));
+}
+function settings() {
+  show('settings','Settings',`
+    <h3>Practise</h3>
+    <div id="modes" class="options" role="group" aria-label="Practise">
+      <button data-mode="add">Add</button><button data-mode="sub">Take away</button><button data-mode="mix">Mixed</button>
+    </div>
+    <h3>Numbers up to</h3>
+    <div id="limits" class="options" role="group" aria-label="Numbers up to">${limits.map(n=>`<button data-limit="${n}">${n}</button>`).join('')}</div>
+    <div class="row"><span>Sound effects</span><button id="sound" class="toggle" aria-label="Sound effects"></button></div>
+    <div class="row"><span>Animations</span><button id="motion" class="toggle" aria-label="Animations"></button></div>
+    <div class="links"><button class="key" id="how">How to play</button><button class="key go" id="done">Done</button></div>
+    <p id="offline" class="subtle"></p><button id="erase" class="link warn">Reset progress</button>`);
+  const sync = ()=>{
+    for (const el of $('modes').children) el.setAttribute('aria-pressed',el.dataset.mode===state.mode);
+    for (const el of $('limits').children) el.setAttribute('aria-pressed',+el.dataset.limit===state.limit);
+    for(const prop of ['motion','sound']) {
+      $(prop).textContent = state[prop]?'On':'Off';
+      $(prop).setAttribute('aria-pressed',state[prop]);
+    }
+    updateStatus();
+  };
+  function update(prop,value) {
+    if (state[prop]===value) return;
+    state[prop]=value;
+    if ((prop==='mode'||prop==='limit') && !state.won) {
+      state.q=question(state,null);
+      state.wrong=[];
+    }
+    save();draw();sync();effect('tap');
+  }
+  sync();
+  for (const el of $('modes').children) el.onclick = ()=>update('mode',el.dataset.mode);
+  for (const el of $('limits').children) el.onclick = ()=>update('limit',+el.dataset.limit);
+  $('sound').onclick = ()=>update('sound',!state.sound);
+  $('motion').onclick = ()=>update('motion',!state.motion);
+  $('done').onclick = ()=>modal.close();
+  $('how').onclick = help;
+  $('erase').onclick = ()=>{
+    show('reset','Start again?',`<p>This clears your Pokédex, hearts and training levels on this device. Your settings will stay the same.</p>
+      <div class="links"><button class="key" id="keep">Keep playing</button><button class="key warn" id="reset">Reset game</button></div>`);
+    $('keep').onclick = ()=>modal.close();
+    $('reset').onclick = ()=>{
+      const {limit,mode,sound,motion} = state;
+      state = {...start(),limit,mode,sound,motion};
+      if (limit!==10 || mode!=='mix') state.q=question(state,null);
+      save(); draw(); modal.close();
+    };
+  };
+}
+function help() {
+  show('help','How to play',`<p>Tap the answer to earn a heart. Fill three hearts to catch a Pokémon. You can try as often as you like.</p>
+    <p>Tap the speaker to hear a question or use <b>Hint</b> to count it out. Use <b>Settings</b> to practise adding, taking away or both.</p>
+    <p>Open the <b>Map</b> to explore all three places. Pick any Pokémon in your <b>Pokédex</b> to find it. Catch all 151 or train a favourite to earn more levels.</p>
+    <p><b>On iPhone</b>, open in Safari and use Share → Add to Home Screen. Turn on Open as Web App if shown. Open the app online until Settings says it’s ready offline.</p>
+    <p class="subtle">Progress stays in this browser or installed app. PokéMaths is an unofficial fan-made maths game.</p>
+    <button class="link" id="return">Back to settings</button>`);
+  $('return').onclick = settings;
+}
+
+$('close').onclick = ()=>modal.close();
+modal.addEventListener('click',e=>{
+  if (e.target !== modal) return;
+  const box = modal.getBoundingClientRect();
+  if (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) modal.close();
+});
+$('voice').onclick = ()=>{
+  if (!busy) read(state.won ? $('congrats').textContent : spoken(state.q));
+};
+$('friend').onclick = ()=>{ if (!busy) {effect('bounce');hop(5);} };
+$('settings').onclick = ()=>{if(!busy)settings();};
+$('hint').onclick = ()=>{if(!busy)state.won?info(state.id):hint();};
+$('map').onclick = ()=>{if(!busy)map();};
+$('dex').onclick = ()=>{if(!busy)dex();};
+$('answers').onclick = e=>submit(e.target.closest('button'));
+$('next').onclick = ()=>go(nextWild(state));
+document.addEventListener('keydown',e=>{
+  if (modal.open || busy || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (!state.won && /^[1-4]$/.test(e.key)) submit($('answers').children[Number(e.key)-1]);
+  if (e.key==='h') $('hint').click();
+  if (e.key==='m') map();
+  if (e.key==='d') dex();
+  if (e.key==='r') $('voice').click();
+});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready)
+    .then(()=>{offline=true;updateStatus();}).catch(()=>updateStatus());
+}
+try {
+  await ready;
+  draw();
+  setInterval(()=>{
+    if (state.id!==25 || !moving() || document.hidden || modal.open) return;
+    paint($('sprite'),25,true);
+    setTimeout(()=>{if(state.id===25)paint($('sprite'),25);},130);
+  },4100);
+} catch (error) {
+  prompt('Couldn’t load the game. Reopen while online.','retry');
+  console.error(error);
+}
