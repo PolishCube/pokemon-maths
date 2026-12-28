@@ -166,6 +166,18 @@ h2{font-size:30px;line-height:1.06;letter-spacing:-.02em;font-weight:600}
 .links{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
 .links .key{flex:1;font-size:17px;padding-inline:10px}
 .link{color:#2659ac;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-size:17px}
+#game-update {
+  position: fixed; z-index: 50; top: max(12px, env(safe-area-inset-top));
+  left: 50%; transform: translateX(-50%); width: max-content; max-width: 94vw;
+  display: flex; gap: 12px; align-items: center; padding: 5px 8px 5px 16px;
+  color: #212747; background: #fffdf0; border: 2px solid #245ba8; border-radius: 15px;
+  box-shadow: 0 4px 18px #0005; font-size: 16px; line-height: 1.35;
+}
+#game-update button {
+  min-height: 44px; padding: 0 12px; font-size: 16px; font-weight: 700;
+  color: #245ba8; background: transparent; border: 0; text-decoration: underline;
+}
+#refresh-game { display: flex; text-align: left; }
 .warn{color:#a23439}
 .route{width:100%;position:relative;display:flex;flex-direction:column;justify-content:flex-end;border:3px solid var(--ink);border-radius:18px;overflow:hidden;aspect-ratio:3.45;box-shadow:0 3px var(--ink);min-height:98px;background-image:url("art/routes.webp");background-size:100% 300%;background-position:50% var(--pos);image-rendering:pixelated}
 .route+.route{margin-top:15px}

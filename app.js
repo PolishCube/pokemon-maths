@@ -4,6 +4,7 @@ import {start, restore, tryAnswer, question, another, choose, nextWild, nextIn, 
 import {groupHint} from './hints.js';
 import {openPark, homeNames} from './park.js';
 import {paint, ready} from './sprites.js';
+import {watchUpdates} from './updates.js';
 
 const $ = id => document.getElementById(id);
 const icon = name => `<svg class="pixel" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -341,7 +342,10 @@ function settings() {
     <div class="row"><span>Sound effects</span><button id="sound" class="toggle" aria-label="Sound effects"></button></div>
     <div class="row"><span>Animations</span><button id="motion" class="toggle" aria-label="Animations"></button></div>
     <div class="links"><button class="key" id="how">How to play</button><button class="key go" id="done">Done</button></div>
-    <p id="offline" class="subtle"></p><button id="erase" class="link warn">Reset progress</button>`);
+    <p id="offline" class="subtle"></p>
+    <button id="refresh-game" class="link">Refresh game files</button>
+    <button id="erase" class="link warn">Reset progress</button>`);
+  $('refresh-game').onclick = event => updates.refresh(event.currentTarget);
   const sync = ()=>{
     for (const el of $('modes').children) el.setAttribute('aria-pressed',el.dataset.mode===state.mode);
     for (const el of $('limits').children) el.setAttribute('aria-pressed',+el.dataset.limit===state.limit);
@@ -423,10 +427,11 @@ document.addEventListener('keydown',e=>{
   if (e.key==='p') park();
   if (e.key==='r') $('voice').click();
 });
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready)
-    .then(()=>{offline=true;updateStatus();}).catch(()=>updateStatus());
-}
+const updates = watchUpdates({
+  blocked: () => saved ? '' : 'Saving is unavailable. Keep this game open.',
+  busy: () => busy || !!window.speechSynthesis?.speaking
+});
+updates.ready.then(ready => { offline = ready; updateStatus(); });
 try {
   await ready;
   draw();

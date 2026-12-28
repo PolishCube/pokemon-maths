@@ -37,7 +37,9 @@ The highest tier includes carrying, borrowing and larger times tables. A correct
 
 ## Updating an existing game
 
-Open the installed app online and let it download the new artwork. Close and reopen it if the old pictures still appear. Keep the same installation so it can read your save. The island keeps the four existing habitats and preserves catches, levels, questions, retries and settings.
+Open the game online. It checks for updates at launch, when you return or reconnect, and every 15 minutes while visible. A notice appears before the game reloads. You can finish your catch or search or choose **Later**. If progress could not be saved, the game stays open.
+
+If you still see an older version, choose **Settings → Refresh game files**. For older installations without this button, open the [update page](https://polishcube.github.io/pokemon-maths/update.html) in the same browser. A refresh keeps your catches, levels, hearts, questions, retries and settings. Leave the browser’s site data intact. A failed download leaves the previous offline copy available.
 
 Upgrading from the earlier three-heart game keeps completed levels. An unfinished two-out-of-three catch on a species that now takes two hearts becomes one out of two, so it still needs one more answer. This older save starts a fresh question in **By Pokémon** and **Auto**.
 
@@ -54,6 +56,8 @@ npm test
 node tests/phone.cjs --chrome
 node tests/phone.cjs https://polishcube.github.io/pokemon-maths/
 ```
+
+Run `node tests/updates.cjs` with Chrome or add `--webkit` to simulate an update during play, a failed download, a manual refresh and a storage failure in a temporary browser profile.
 
 The optional Chrome check requires installed Chrome. With Chrome and the repository history available, `node tests/upgrade.cjs` verifies the update from the previous offline release in a temporary profile. Add `--v4`, `--v3` or `--v2` to test older releases. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
 

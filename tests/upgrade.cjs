@@ -1,14 +1,14 @@
 // Exercise a real previous service worker in a disposable browser.
-// Use --v2, --v3 or --v4 for older installations.
+// Use --v2 through --v5 for older installations.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const server = require('../tools/serve.cjs')();
 const handler = server.listeners('request')[0];
 const original = new Map();
-const version=[2,3,4].find(n=>process.argv.includes('--v'+n))??5;
+const version=[2,3,4,5].find(n=>process.argv.includes('--v'+n))??6;
 const prePark=version===2;
-const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e'}[version];
+const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88'}[version];
 const files=['index.html','style.css','app.js','game.js','manifest.webmanifest','sprites.js','sw.js'];
 if (!prePark) files.push('roster.js','features.css','park.js','art/park.webp');
 for (const file of files) {
@@ -50,8 +50,9 @@ async function run() {
     // pruning the previous cache. Wait for the replacement to be active.
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
     const caches = await page.evaluate(()=>window.caches.keys());
-    assert.ok(caches.some(s=>s.endsWith(':v6')));
-    assert.ok(!caches.some(s=>/:v[2345]$/.test(s)));
+    const ours = caches.filter(name=>name.startsWith('pokemon-maths:'+base+':'));
+    assert.equal(ours.length,1);
+    assert.ok(!ours[0].endsWith(':v'+version));
     await page.context().setOffline(true);
     await page.reload();
     await page.waitForSelector('#answers button');
