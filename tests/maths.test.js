@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {species, areas, areaOf, total, answer, question, start, choose, tryAnswer, restore, nextWild,
+import {species, areas, areaOf, total, answer, question, start, choose, tryAnswer, restore, nextWild, nextIn,
   caughtCount, limits, modes, operators, profiles, partial, hearts, level, another, isRevealed, challenge} from '../game.js';
 
 test('The routes include all 151 entries exactly once',()=>{
@@ -25,7 +25,15 @@ function check(q,max) {
   assert.ok([q.a,q.b,...q.choices].every(n=>Number.isInteger(n)&&n>=0&&n<=max));
   if(q.op==='÷')assert.ok(q.b>0 && q.a%q.b===0);
 }
-test('Stable challenges and increasing number ranges across the entire Pokédex',()=>{
+function checkAuto(q,possible=[5,10,20,50,100]) {
+  assert.ok(possible.includes(q.limit));
+  check(q,q.limit);
+  const floor={5:2,10:2,20:11,50:21,100:51}[q.limit];
+  assert.ok(Math.max(q.a,answer(q))>=floor);
+  if (q.limit===100 && q.op==='+') assert.ok(q.a%10+q.b%10>=10);
+  if (q.limit===100 && q.op==='−') assert.ok(q.b%10>q.a%10);
+}
+test('All species start at the player’s range and keep their sign, hearts and fixed practice decks',()=>{
   const all = new Set();
   for(let id=1;id<=total;id++){
     const p=profiles[id],s=start();
@@ -36,14 +44,18 @@ test('Stable challenges and increasing number ranges across the entire Pokédex'
     assert.equal(p.hearts,p.tier>2?3:2);
     assert.equal(p.limit,[10,20,50,100][p.tier-1]);
     all.add(p.op);
+    assert.equal(s.q.op,p.op);
+    assert.equal(challenge(s).limit,10);
+    checkAuto(s.q,[5,10,20]);
+    s.limit=p.limit;
     for(let i=0;i<25;i++){
+      another(s);
       check(s.q,p.limit);
       assert.equal(s.q.op,p.op);
       const high = Math.max(s.q.a,s.q.b,answer(s.q));
       assert.ok(high>[0,10,20,50][p.tier-1]);
       if(p.tier===4 && p.op==='+')assert.ok(s.q.a%10+s.q.b%10>=10);
       if(p.tier===4 && p.op==='−')assert.ok(s.q.b%10>s.q.a%10);
-      another(s);
     }
   }
   assert.deepEqual(all,new Set(ops));
@@ -54,28 +66,153 @@ test('Stable challenges and increasing number ranges across the entire Pokédex'
   }
 });
 for (const mode of modes) for(const limit of limits) {
-  test(mode+' within '+(limit||'species range'),()=>{
+  test(mode+' within '+(limit||'initial Auto range'),()=>{
     for(const id of [25,37,26,150]) {
       const s={...start(),mode,limit,id,q:null};
       for(let i=0;i<75;i++){
         const q=question(s);
         const expected = mode==='auto'?profiles[id].op:mode==='mix'?ops[i%4]:operators[mode];
         assert.equal(q.op,expected);
-        check(q,limit||profiles[id].limit);
+        if (limit) check(q,limit);
+        else checkAuto(q,[5,10,20]);
         if(s.q)assert.notEqual(answer(q),answer(s.q));
         s.q=q;
       }
     }
   });
 }
+
+function play(s,solved,wild=false) {
+  if (solved) {
+    correct(s);
+    if (s.won) choose(s,wild?nextWild(s):s.id);
+  } else {
+    assert.equal(miss(s),'retry');
+    assert.equal(miss(s),'missed');
+    another(s);
+  }
+}
+test('At fixed ability, both wild and chosen Pokémon draw a range of difficulties',t=>{
+  let roll=0.5;
+  t.mock.method(Math,'random',()=>roll);
+  // Sample the midpoint of each 5% interval without changing the ability.
+  function counts(s) {
+    const tally={};
+    for (let i=0;i<20;i++) {
+      roll=(i+0.5)/20;
+      const q=question(s);
+      checkAuto(q);
+      tally[q.limit]=(tally[q.limit]||0)+1;
+    }
+    return tally;
+  }
+  for (const id of [nextWild(start()),150]) {
+    const s=start();
+    choose(s,id);
+    assert.deepEqual(counts(s),{5:5,10:10,20:5});
+    assert.equal(challenge(s).limit,10); // A preview never rolls.
+    play(s,true);
+    assert.deepEqual(counts(s),{5:4,10:10,20:6});
+    for (let i=0;i<45;i++) play(s,true);
+    assert.deepEqual(counts(s),{50:1,100:19});
+    for (let i=0;i<16;i++) play(s,false);
+    assert.deepEqual(counts(s),{5:19,10:1});
+    assert.deepEqual(reload(s),s);
+  }
+});
+test('The whole mix averages close to 80% for a player who solves numbers through 20',()=>{
+  for (const wild of [true,false]) {
+    const s=start();
+    if (!wild) choose(s,150);
+    let wins=0;
+    for (let i=0;i<1000;i++) {
+      const solved=Math.max(s.q.a,answer(s.q))<=20;
+      if (solved) wins++;
+      play(s,solved,wild);
+    }
+    assert.ok(wins>=780 && wins<=820,`${wins} out of 1000`);
+  }
+});
+test('Four wins and one loss balance, sustained wins and misses move each sign up and down',()=>{
+  for (const id of [25,7,4,150]) {
+    const s=start();
+    choose(s,id);
+    for (let i=0;i<5;i++) {
+      for (const solved of [true,true,true,true,false]) play(s,solved);
+      assert.deepEqual(s.skill,start().skill);
+    }
+    const seen=new Set();
+    for (let i=0;i<40;i++) {
+      seen.add(challenge(s).limit);
+      checkAuto(s.q);
+      play(s,true);
+    }
+    assert.deepEqual([...seen],[10,20,50,100]);
+    for (let i=0;i<12;i++) play(s,false);
+    assert.equal(challenge(s).limit,5);
+    checkAuto(s.q,[5,10]);
+    assert.deepEqual(reload(s),s);
+  }
+});
+test('Wild encounters favour matching tiers, stay random and adapt even the last uncaught species',t=>{
+  const s=start();
+  const area={route:[1,10,143]}; // Two tier 1 additions and one tier 4 addition.
+  let draw=0;
+  t.mock.method(Math,'random',()=>draw);
+  assert.equal(nextIn(s,area),1);
+  draw=0.6;
+  assert.equal(nextIn(s,area),10);
+  for (let i=0;i<30;i++) play(s,true);
+  assert.equal(nextIn(s,area),143);
+  const beginner=start();
+  beginner.score={1:2,10:2};
+  choose(beginner,nextIn(beginner,area));
+  assert.equal(beginner.id,143);
+  checkAuto(beginner.q,[5,10,20]);
+  beginner.score[143]=3;
+  assert.notEqual(nextIn(beginner,area),143);
+});
+test('Picking a Pokémon shares progress with other species and Mixed uses the sign actually asked',()=>{
+  let s=start();
+  for (let i=0;i<6;i++) play(s,true);
+  s=reload(s);
+  choose(s,1);
+  assert.equal(challenge(s).limit,20);
+  checkAuto(s.q,[10,20,50]);
+  choose(s,150);
+  assert.equal(challenge(s).limit,10);
+  play(s,false);
+  play(s,false);
+  assert.equal(challenge(s).limit,5);
+  s.mode='mix';
+  s.q=question(s,null);
+  for (const [op,ranges] of [['+',[10,20,50]],['−',[5,10,20]],['×',[5,10,20]],['÷',[5,10]]]) {
+    assert.equal(s.q.op,op);
+    checkAuto(s.q,ranges);
+    const before={...s.skill};
+    play(s,true);
+    assert.deepEqual(s.skill,{...before,[op]:before[op]+1});
+  }
+  s.mode='add';
+  s.limit=5;
+  s.q=question(s,null);
+  const before={...s.skill};
+  for (const solved of [false,true,true]) play(s,solved);
+  assert.deepEqual(s.skill,before);
+  check(s.q,5);
+  s.limit=0;
+  assert.equal(challenge(s).limit,20);
+});
 test('One retry persists across reloads. A second failure is locked and keeps previous hearts',()=>{
   let s=start();
   assert.equal(correct(s),'correct');
+  const before=s.skill['+'];
   const q=s.q;
   assert.equal(miss(s),'retry');
   assert.equal(tryAnswer(s,s.wrong[0]),'ignore');
   assert.equal(tryAnswer(s,-1),'ignore');
   s=reload(s);
+  assert.equal(s.skill['+'],before);
   assert.equal(miss(s),'missed');
   assert.ok(isRevealed(s));
   s=reload(s);
@@ -84,11 +221,38 @@ test('One retry persists across reloads. A second failure is locked and keeps pr
   assert.equal(correct(s),'ignore');
   assert.equal(miss(s),'ignore');
   assert.equal(partial(s,25),1);
+  assert.equal(s.skill['+'],before-4);
   another(s);
   assert.equal(s.wrong.length,0);
   assert.notEqual(answer(s.q),answer(q));
   assert.equal(miss(s),'retry');
   assert.equal(correct(s),'caught');
+  assert.equal(s.skill['+'],before-4+1);
+});
+test('An older save keeps its current retry, then starts learning from the next result',()=>{
+  const q={a:72,b:9,op:'÷',choices:[7,8,9,10]};
+  const s=reload({version:2,id:150,limit:0,mode:'auto',score:{150:1},q,wrong:[7]});
+  assert.deepEqual(s.skill,start().skill);
+  assert.deepEqual(s.q,q);
+  assert.deepEqual(s.wrong,[7]);
+  assert.equal(correct(s),'correct');
+  assert.equal(s.score[150],2);
+  checkAuto(s.q,[5,10,20]);
+  s.skill={'+':-11,'−':1.5,'×':500,'÷':s.skill['÷']};
+  assert.deepEqual(reload(s).skill,{...start().skill,'÷':s.skill['÷']});
+});
+test('Dropping a band preserves the revealed question on reload until Next question',t=>{
+  t.mock.method(Math,'random',()=>0.5);
+  const s=start();
+  for (let i=0;i<5;i++) play(s,true);
+  assert.ok(answer(s.q)>10);
+  miss(s);
+  assert.equal(miss(s),'missed');
+  const saved=reload(s);
+  assert.deepEqual(saved,s);
+  assert.equal(challenge(saved).limit,10);
+  another(saved);
+  check(saved.q,10);
 });
 test('Complete all 151 catches, mistakes, saved hearts and training',()=>{
   let state=start();

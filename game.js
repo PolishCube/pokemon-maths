@@ -8,7 +8,18 @@ export const areas = [
 export const areaOf = id => areas.find(area => area.route.includes(id));
 export const dexNumber = id => '#' + String(id).padStart(3, '0');
 
-export const limits = [0, 5, 10, 20, 50, 100];
+// Bands 1–4 match the roster tiers. Band 0 gives beginners a softer start.
+const bands = [
+  {floor:2, limit:5}, {floor:2, limit:10}, {floor:11, limit:20},
+  {floor:21, limit:50}, {floor:51, limit:100}
+];
+export const limits = [0, ...bands.map(band=>band.limit)];
+const pointsPerBand = 10;
+// Leave a band of headroom at each end so a run of results near the
+// easiest or hardest range still counts towards the long-run average.
+const minSkill = -pointsPerBand;
+const maxSkill = bands.length*pointsPerBand;
+const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
 export const operators = {add:'+',sub:'−',mul:'×',div:'÷'};
 const ops = Object.values(operators);
 export const modes = ['auto', 'mix', ...Object.keys(operators)];
@@ -38,13 +49,35 @@ export function answer({a,b,op}) {
   }
 }
 
-// Each tier starts above the previous tier's ceiling. In practice mode a
-// manually chosen ceiling can bring a tough encounter into an easier range.
-export function challenge(state,id = state.id) {
-  const p = profiles[id];
-  const limit = state.limit || p.limit;
-  const floor = Math.min([2,11,21,51][p.tier-1],limit===5 ? 2 : Math.floor(limit/2)+1);
-  return {limit, floor, op: state.mode==='mix' ? null : (operators[state.mode] || p.op)};
+// For success rate p across the whole mix the average change is
+// p - 4(1-p) = 5(p - 0.8). Count each problem once, including retries.
+function recordResult(state,solved) {
+  if (state.limit) return; // Fixed-range practice doesn't change Auto.
+  const op = state.q.op;
+  state.skill[op] = clamp(state.skill[op]+(solved ? 1 : -4),minSkill,maxSkill);
+}
+
+function operation(state,id,previous) {
+  if (state.mode==='mix') return ops[(ops.indexOf(previous?.op)+1)%ops.length];
+  return operators[state.mode] || profiles[id].op;
+}
+// A uniform draw one band either side of the centre, rounded to a deck,
+// gives 25% easier, 50% typical, 25% harder at a whole band. Each point
+// moves 5% of the draws. At the edges keep at least 5% on the neighbour.
+function autoBand(state,op,roll) {
+  const last = bands.length-1;
+  const centre = clamp(state.skill[op]/pointsPerBand,-0.4,last+0.4);
+  return clamp(Math.round(centre+2*roll-1),0,last);
+}
+
+// The Pokédex and settings preview the median without drawing a question.
+export function challenge(state,id = state.id,previous = state.q,roll = 0.5) {
+  const op = operation(state,id,previous);
+  if (!state.limit) return {op,...bands[autoBand(state,op,roll)]};
+  // Keep the existing practice decks when the player sets a number limit.
+  const limit = state.limit;
+  const floor = Math.min(bands[profiles[id].tier].floor,limit===5 ? 2 : Math.floor(limit/2)+1);
+  return {op,limit,floor};
 }
 
 const decks = new Map();
@@ -81,8 +114,8 @@ function facts({limit,floor},op) {
 }
 
 export function question(state, previous = state.q) {
-  const plan = challenge(state);
-  const op = plan.op || ops[(ops.indexOf(previous?.op)+1)%ops.length];
+  const plan = challenge(state,state.id,previous,Math.random());
+  const {op} = plan;
   const deck = facts(plan,op);
   const oldAnswer = previous && answer(previous);
   const available = deck.filter(q=>answer(q)!==oldAnswer);
@@ -95,18 +128,22 @@ export function question(state, previous = state.q) {
     if (n>=0 && n<=plan.limit) choices.add(n);
     if (choices.size===4) break;
   }
-  return {...q, choices:shuffle([...choices])};
+  return {...q, limit:plan.limit, choices:shuffle([...choices])};
 }
 
 export function start() {
   return {
     version:2, id:25, score:{}, lastCaught:null, mode:'auto', limit:0, sound:true, motion:true,
-    q:{a:4,b:3,op:'+',choices:[6,8,7,5]}, wrong:[], won:false
+    skill:Object.fromEntries(ops.map(op=>[op,pointsPerBand])),
+    q:{a:4,b:3,op:'+',limit:10,choices:[6,8,7,5]}, wrong:[], won:false
   };
 }
 
 function validQuestion(q,state) {
-  const {op,limit} = challenge(state);
+  // A retry keeps the range originally drawn. Older questions have no limit.
+  const limit = state.limit || q?.limit || limits.at(-1);
+  if (!limits.includes(limit)) return false;
+  const op = state.mode==='mix' ? null : operation(state,state.id);
   const valid = n=>Number.isInteger(n) && n>=0 && n<=limit;
   return !!q && valid(q.a) && valid(q.b) && ops.includes(q.op) && (!op||op===q.op) &&
     (q.op!=='÷'||q.b>0) && valid(answer(q)) &&
@@ -134,6 +171,10 @@ export function restore(raw) {
   state.sound=saved.sound!==false;
   if (!legacy && limits.includes(saved.limit)) state.limit=saved.limit;
   if (!legacy && modes.includes(saved.mode)) state.mode=saved.mode;
+  if (!legacy) for (const op of ops) {
+    const skill = saved.skill?.[op];
+    if (Number.isInteger(skill) && skill>=minSkill && skill<=maxSkill) state.skill[op]=skill;
+  }
   if (!legacy && validQuestion(saved.q,state)) {
     state.q=saved.q;
     const wrong = Array.isArray(saved.wrong) ? saved.wrong : [];
@@ -153,8 +194,11 @@ export function tryAnswer(state,value) {
   if (state.won || isRevealed(state) || state.wrong.includes(value) || !state.q.choices.includes(value)) return 'ignore';
   if (value!==answer(state.q)) {
     state.wrong.push(value);
-    return isRevealed(state) ? 'missed' : 'retry';
+    if (!isRevealed(state)) return 'retry';
+    recordResult(state,false);
+    return 'missed';
   }
+  recordResult(state,true);
   state.wrong=[];
   const score=(state.score[state.id]||0)+1;
   state.score[state.id]=score;
@@ -178,9 +222,24 @@ export function choose(state,id) {
 }
 
 export function nextIn(state, area) {
-  const start = area.route.indexOf(state.id) + 1;
-  const order = area.route.slice(start).concat(area.route.slice(0,start));
-  return order.find(id => !isCaught(state,id)) ?? order[0];
+  const wild = area.route.filter(id=>!isCaught(state,id));
+  const candidates = wild.length ? wild : area.route;
+  if (candidates.length===1) return candidates[0];
+  const pool = candidates.filter(id=>id!==state.id);
+  // Each tier closer to the player's level is four times as likely. Even
+  // when no tier matches, questions still use the player's own mix.
+  const weights = pool.map(id=>{
+    if (state.limit) return 1;
+    const op = operation(state,id,state.q);
+    const tier = clamp(state.skill[op]/pointsPerBand,1,bands.length-1);
+    return 4 ** -Math.abs(profiles[id].tier-tier);
+  });
+  let draw = Math.random()*weights.reduce((sum,w)=>sum+w,0);
+  for (let i=0; i<pool.length; i++) {
+    draw-=weights[i];
+    if (draw<0) return pool[i];
+  }
+  return pool.at(-1);
 }
 
 export function nextWild(state) {

@@ -76,6 +76,7 @@ async function run(base) {
     await size(390,844);await pic('divide');
     await tap('#hint');await pic('divide-hint');
     const qty = await get('.bead').count(), groups = await get('.basket').count();
+    assert.ok(qty>0 && qty<=20);
     for(let j=0;j<qty/groups;j++) await tap('#deal');
     assert.match(await get('#counted').textContent(),/= /);
     assert.equal(await get('.there').count(),qty);

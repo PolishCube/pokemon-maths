@@ -15,7 +15,7 @@ Open the installed game online once. Check **Settings** for “Ready to play off
 - Each question gives you one try and one retry. After two misses the answer appears. Choose **Next question** to continue. You keep any hearts you already earned.
 - Tap **Hint** to count dots for adding and taking away, count equal groups for multiplication or share dots into baskets for division. Division always gives a whole number.
 - Tap the speaker to read the question aloud with your device’s speech service. Available voices vary by device.
-- **By Pokémon** and **Auto** give each Pokémon its own operation and difficulty. Look for the sign in the **Pokédex** and tap an entry for its range and hearts. **Settings** also lets you practise one operation, cycle through all four with **Mixed** or choose a limit of 5, 10, 20, 50 or 100.
+- **By Pokémon** gives each Pokémon its own maths sign. **Auto** adjusts the numbers to help you solve about 4 out of 5 problems. Tap a **Pokédex** entry to see the current challenge and hearts. In **Settings** you can practise one operation, cycle through all four with **Mixed** or set a limit of 5, 10, 20, 50 or 100.
 - Pick a destination on the **Map** or choose a particular Pokémon in the **Pokédex**. Half-finished catches keep their hearts.
 - In **Park**, tap the folded map to see the whole island, then tap a place to explore it. Swipe in any direction or jump to the **Meadow**, **Pond**, **Oasis** or **Ridge**. Zoom with **+** and **−**.
 - Look for families near each other along the river, under the oak and around the rocky headland. Each Pokémon keeps its spot as your collection grows. Tap one to check its level and train it. Choose **Visit** from a caught Pokémon’s Pokédex entry to go straight to it.
@@ -24,16 +24,23 @@ Open the installed game online once. Check **Settings** for “Ready to play off
 
 ## How the challenge grows
 
-The [roster](roster.js) assigns one operation and a game difficulty to each species. These tiers are specific to PokéMaths. In automatic play the range applies to the total for addition and multiplication, or the starting number for subtraction and division.
+**Auto** draws a new difficulty for each problem. After the opening sum, each operation starts with a 25% chance of numbers up to 5, a 50% chance of numbers up to 10 and a 25% chance of numbers from 11 to 20. The Pokédex shows the typical range. A retry or reload keeps the same problem.
 
-| Tier | Hearts | Number range | Example |
-| --- | --- | --- | --- |
-| 1 | 2 | 2–10 | Pikachu · 4 + 3 |
-| 2 | 2 | 11–20 | Ivysaur · 16 − 7 |
-| 3 | 3 | 21–50 | Raichu · 6 × 7 |
-| 4 | 3 | 51–100 | Mewtwo · 72 ÷ 9 |
+The goal is **80% correct across the mix**. Each solved problem, including a successful retry, adds one point to that operation’s difficulty score. Two misses on a problem subtract four points. Four wins balance one loss. More wins shift the odds towards harder questions, while more losses bring back easier ones. Even at the easiest and hardest settings, at least 5% of draws use the neighbouring range.
 
-The highest tier includes carrying, borrowing and larger times tables. A correct answer on the retry earns the same heart as a first-try answer.
+Wild encounters, Pokémon you choose in the Pokédex and training in the Park share these four scores. The game saves them on this device. Unfinished problems and fixed number limits leave the scores unchanged. Resetting progress also resets Auto.
+
+The number range applies to the total for addition and multiplication or the starting number for subtraction and division.
+
+| Auto range | Example |
+| --- | --- |
+| 2–5 | 2 + 1 |
+| 2–10 | 4 + 3 |
+| 11–20 | 16 − 7 |
+| 21–50 | 6 × 7 |
+| 51–100 | 72 ÷ 9 |
+
+Wild encounters are random. Auto favours uncaught Pokémon in your area whose [roster tier](roster.js) is close to your typical range. Every species can still appear, and even the last one left gets your own mix of questions. Each Pokémon keeps its usual two or three hearts.
 
 ## Updating an existing game
 
@@ -59,7 +66,7 @@ node tests/phone.cjs https://polishcube.github.io/pokemon-maths/
 
 Run `node tests/updates.cjs` with Chrome or add `--webkit` to simulate an update during play, a failed download, a manual refresh and a storage failure in a temporary browser profile.
 
-The optional Chrome check requires installed Chrome. With Chrome and the repository history available, `node tests/upgrade.cjs` verifies the update from the previous offline release in a temporary profile. Add `--v4`, `--v3` or `--v2` to test older releases. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
+The optional Chrome check requires installed Chrome. With Chrome and the repository history available, `node tests/upgrade.cjs` verifies the update from the previous offline release in a temporary profile. Add `--v2` through `--v6` to test older releases. `node tools/preview.cjs` rebuilds the icons and renders a contact sheet for checking all 151 entries.
 
 ## Credits
 

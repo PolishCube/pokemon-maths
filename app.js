@@ -273,15 +273,19 @@ function dex(filter='',scroll=0) {
   list();
   content.scrollTop = scroll;
 }
+function practiceText(id) {
+  if (state.mode==='mix') return state.limit ? 'Mixed questions up to '+state.limit : 'Mixed questions';
+  const {op,limit} = challenge(state,id);
+  return op+' '+operations[op]+(state.limit?' up to ':' usually up to ')+limit;
+}
 function info(id,filter='',scroll=0) {
   const caught = isCaught(state,id);
   const p = profiles[id];
-  const current = challenge(state,id);
   show('info',species[id],`<div class="centre">
     <div class="portrait ${caught?'caught':''}"><canvas id="preview"></canvas><strong>${dexNumber(id)} · ${areaOf(id).name}</strong>
     <div>${caught?'Level '+level(state,id):'Wild'} · ${partial(state,id)}/${hearts(id)} hearts ${caught?'to level up':'to catch'}</div></div>
-    <strong>${p.op} ${operations[p.op]} up to ${p.limit}</strong>
-    ${current.op!==p.op||current.limit!==p.limit ? '<div class="subtle">Practice setting · '+(operations[current.op]||'Mixed')+' up to '+current.limit+'</div>':''}<br>
+    <strong>${practiceText(id)}</strong><br>
+    ${state.limit?'':'<div class="subtle">Auto mixes easier and harder questions.</div>'}
     <button id="pick" class="key go">${caught?'Train':'Find'} ${species[id]}${icon('next')}</button><br>
     ${caught?'<button class="link" id="visit">Visit in the '+homeNames[p.home]+'</button><br>':''}
     <button class="link" id="return">Back to Pokédex</button></div>`);
@@ -353,8 +357,8 @@ function settings() {
       $(prop).textContent = state[prop]?'On':'Off';
       $(prop).setAttribute('aria-pressed',state[prop]);
     }
-    const {op,limit}=challenge(state);
-    $('practice').textContent=name()+' · '+(operations[op]||'Mixed questions')+' up to '+limit+' · '+goal()+' hearts';
+    $('practice').textContent=name()+' · '+practiceText(state.id)+' · '+goal()+' hearts'+
+      (state.limit?'':'. Auto varies the difficulty so you can get about 4 out of 5 right over time.');
     updateStatus();
   };
   function update(prop,value) {
@@ -374,7 +378,7 @@ function settings() {
   $('done').onclick = ()=>modal.close();
   $('how').onclick = help;
   $('erase').onclick = ()=>{
-    show('reset','Start again?',`<p>This clears your Pokédex, hearts and training levels on this device. Your settings will stay the same.</p>
+    show('reset','Start again?',`<p>This clears your Pokédex, hearts, training levels and Auto difficulty on this device. Your settings will stay the same.</p>
       <div class="links"><button class="key" id="keep">Keep playing</button><button class="key warn" id="reset">Reset game</button></div>`);
     $('keep').onclick = ()=>modal.close();
     $('reset').onclick = ()=>{
@@ -386,9 +390,11 @@ function settings() {
   };
 }
 function help() {
-  show('help','How to play',`<p>Tap the right answer to earn a heart. Each Pokémon needs two or three hearts. Stronger Pokémon ask harder questions.</p>
+  show('help','How to play',`<p>Tap the right answer to earn a heart. Each Pokémon needs two or three hearts.</p>
     <p>You get one retry. Miss again and you’ll see the answer. Tap <b>Next question</b> to keep playing. You keep your hearts.</p>
-    <p>Use the speaker to hear the question or <b>Hint</b> to count, make groups or share dots. In <b>Settings</b>, choose <b>By Pokémon</b> and <b>Auto</b> for each Pokémon’s own challenge. You can also practise one operation or mix all four.</p>
+    <p>Use the speaker to hear the question or <b>Hint</b> to count, make groups or share dots.</p>
+    <p>With <b>By Pokémon</b>, each Pokémon has its own maths sign. You can also practise one sign or mix all four.</p>
+    <p><b>Auto</b> mixes easier and harder questions for each sign. The mix changes as you play to help you get about 4 out of 5 right overall. It works for wild Pokémon and ones you pick. You can set your own number limit in <b>Settings</b>.</p>
     <p>Explore the <b>Map</b> or find a Pokémon in the <b>Pokédex</b>. Visit your catches in the <b>Park</b>. Tap a Pokémon there to train it.</p>
     <p><b>On iPhone</b>, open in Safari and use Share → Add to Home Screen. Turn on Open as Web App if shown. Open the app online until Settings says it’s ready offline.</p>
     <p class="subtle">Progress stays in this browser or installed app. PokéMaths is an unofficial fan-made maths game.</p>

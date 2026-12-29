@@ -65,6 +65,7 @@ async function run(base) {
     await tap('#settings');await snapshot('settings');
     assert.match(await get('#offline').innerText(),/Ready to play offline/);
     await tap('#sound');await tap('#motion');await tap('#done');
+    const initialSkill = (await session()).skill;
     assert.equal(await get('#meter .heart').count(),2);
     await answer(true);
     await snapshot('retry');
@@ -102,9 +103,12 @@ async function run(base) {
     await snapshot('first-park');
     await tap('#close');
     await tap('#next');await snapshot('second');
-    assert.equal(await get('#name').textContent(),'Bulbasaur');
+    assert.notEqual((await session()).id,25);
+    assert.equal(await get('#world').getAttribute('data-area'),'meadow');
     await tap('#map');await snapshot('map');
     await tap('[data-route="1"]');await snapshot('coast');
+    assert.equal(await get('#world').getAttribute('data-area'),'coast');
+    await tap('#dex');await tap('[data-id="7"]');await tap('#pick');
     assert.equal(await get('#name').textContent(),'Squirtle');
     assert.equal((await session()).q.op,'−');
     await tap('#hint');await snapshot('takeaway');
@@ -115,18 +119,30 @@ async function run(base) {
     await get('#find').fill('mew');
     assert.equal(await get('.tile').count(),2);
     await tap('[data-id="151"]');await snapshot('mew-entry');
+    assert.match(await get('#content').innerText(),/Multiplication usually up to 10/);
     await tap('#pick');await snapshot('peak');
     assert.equal(await get('#name').textContent(),'Mew');
-    const hard = await session();
-    assert.equal(hard.q.op,'×');
-    assert.ok(hard.q.a*hard.q.b>50);
+    const mew = await session();
+    assert.equal(mew.q.op,'×');
+    assert.ok([5,10,20].includes(mew.q.limit));
+    assert.ok(mew.q.a*mew.q.b<=mew.q.limit);
     assert.equal(await get('#meter .heart').count(),3);
     await tap('#hint');await snapshot('multiply');
-    assert.equal(await get('.basket').count(),hard.q.a);
-    for(let i=0;i<hard.q.a;i++) await get('.basket:enabled').first().tap();
+    assert.equal(await get('.basket').count(),mew.q.a);
+    for(let i=0;i<mew.q.a;i++) await get('.basket:enabled').first().tap();
     assert.match(await get('#counted').textContent(),/= /);
     await tap('#back');
-    await tap('#settings');await tap('[data-mode="sub"]');await tap('[data-limit="100"]');await tap('#done');
+    for(let i=0;i<2;i++) {
+      await answer(true);await answer(true);await tap('#another');
+    }
+    const easier = await session();
+    assert.ok([5,10].includes(easier.q.limit));
+    assert.ok(easier.q.a*easier.q.b<=easier.q.limit);
+    await page.reload();await visible('#name');
+    assert.deepEqual((await session()).q,easier.q);
+    await tap('#settings');
+    assert.match(await get('#practice').innerText(),/Multiplication usually up to 5/);
+    await tap('[data-mode="sub"]');await tap('[data-limit="100"]');await tap('#done');
     await snapshot('big');await tap('#hint');await snapshot('big-hint');await tap('#close');
     assert.equal((await session()).limit,100);
     assert.equal((await session()).q.op,'−');
@@ -169,6 +185,7 @@ async function run(base) {
     await tap('#settings');await tap('#erase');await tap('#reset');
     assert.equal(await get('#count').textContent(),'0/151');
     assert.equal((await session()).limit,5);
+    assert.deepEqual((await session()).skill,initialSkill);
     await tap('#park');
     assert.equal(await get('.resident').count(),0);
     await tap('#close');
