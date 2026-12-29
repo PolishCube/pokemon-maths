@@ -75,8 +75,7 @@ function weightedPick(items,weights) {
 
 function operationWeights(state,id) {
   const base = tierWeights[profiles[id].tier-1];
-  // Give a player struggling at the easiest range fewer new rounds of that
-  // sign. An existing encounter keeps its sign, even if performance changes.
+  // Only Pokémon without a saved sign use these weights.
   return base.map((weight,i)=>state.skill[ops[i]]<0 ? weight/3 : weight);
 }
 
@@ -142,9 +141,9 @@ function facts({limit,floor},op) {
 }
 
 export function question(state, previous = state.q) {
-  // Only the first playable question draws a sign. Browsing, detours and
-  // changes to practice settings must never reroll an unfinished encounter.
-  if (state.mode==='auto' && !state.encounterOps[state.id]) {
+  // Assign once per Pokémon per save. Practice settings can override the
+  // question being asked without changing the Pokémon's own sign.
+  if (!state.encounterOps[state.id]) {
     state.encounterOps[state.id]=weightedPick(ops,operationWeights(state,state.id));
   }
   const plan = challenge(state,state.id,previous,Math.random());
@@ -190,7 +189,6 @@ export function restore(raw) {
   try {saved=JSON.parse(raw);} catch {return state;}
   if (!saved || !areaOf(saved.id)) return state;
   const legacy = saved.version!==2;
-  state.encounterOps={};
   for (let id=1; id<=total; id++) {
     const op=saved.encounterOps?.[id];
     if (!legacy && ops.includes(op)) state.encounterOps[id]=op;
@@ -200,7 +198,9 @@ export function restore(raw) {
     // and unfinished progress without silently awarding new Pokémon.
     const goal = hearts(id);
     state.score[id] = legacy ? Math.floor(n/3)*goal + Math.min(n%3,goal-1) : n;
-    if (!legacy && !saved.encounterOps && partial(state,id)) {
+    // Before random signs, every species had a known sign, even after a catch.
+    // Later saves that discarded a sign can draw it once on the next visit.
+    if (!legacy && !saved.encounterOps) {
       state.encounterOps[id]=profiles[id].legacyOp;
     }
   }
@@ -216,15 +216,13 @@ export function restore(raw) {
   }
   if (!legacy && validQuestion(saved.q,state)) {
     state.q=saved.q;
-    if (state.mode==='auto') state.encounterOps[state.id]=state.q.op;
+    // The last question can recover a sign cleared by a previous release.
+    if (state.mode==='auto') state.encounterOps[state.id] ??= state.q.op;
     const wrong = Array.isArray(saved.wrong) ? saved.wrong : [];
     state.wrong=[...new Set(wrong.filter(n=>n!==answer(state.q)&&state.q.choices.includes(n)))].slice(0,maxWrong);
   } else state.q=question(state,null);
   state.won=saved.won===true && isCaught(state,state.id) && !partial(state,state.id);
-  if (state.won) {
-    state.wrong=[];
-    delete state.encounterOps[state.id];
-  }
+  if (state.won) state.wrong=[];
   return state;
 }
 
@@ -250,7 +248,6 @@ export function tryAnswer(state,value) {
     another(state);
     return 'correct';
   }
-  delete state.encounterOps[state.id];
   if (score===hearts(state.id)) {
     state.lastCaught=state.id;
     return 'caught';

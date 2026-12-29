@@ -1,4 +1,4 @@
-// The old fixed sign is only used to resume unfinished rounds from older saves.
+// The old fixed sign is only used to recover signs from older saves.
 // These are difficulty ratings for this game, not official battle stats.
 const roster = [
   null,

@@ -284,7 +284,7 @@ function info(id,filter='',scroll=0) {
   const caught = isCaught(state,id);
   const p = profiles[id];
   const mystery = state.mode==='auto' && !practiceSign(state,id);
-  const tip = mystery ? 'Start to reveal the sign. It stays until you fill the hearts.' :
+  const tip = mystery ? 'Start to reveal the sign. This Pokémon keeps it for the whole game.' :
     state.limit ? '' : 'Auto mixes easier and harder questions.';
   show('info',species[id],`<div class="centre">
     <div class="portrait ${caught?'caught':''}"><canvas id="preview"></canvas><strong>${dexNumber(id)} · ${areaOf(id).name}</strong>
@@ -383,7 +383,7 @@ function settings() {
   $('done').onclick = ()=>modal.close();
   $('how').onclick = help;
   $('erase').onclick = ()=>{
-    show('reset','Start again?',`<p>This clears your Pokédex, hearts, training levels and Auto difficulty on this device. Your settings will stay the same.</p>
+    show('reset','Start again?',`<p>This clears your Pokédex, saved maths signs, hearts, training levels and Auto difficulty on this device. Your settings will stay the same.</p>
       <div class="links"><button class="key" id="keep">Keep playing</button><button class="key warn" id="reset">Reset game</button></div>`);
     $('keep').onclick = ()=>modal.close();
     $('reset').onclick = ()=>{
@@ -398,8 +398,8 @@ function help() {
   show('help','How to play',`<p>Tap the right answer to earn a heart. Each Pokémon needs two or three hearts.</p>
     <p>You get one retry. Miss again and you’ll see the answer. Tap <b>Next question</b> to keep playing. You keep your hearts.</p>
     <p>Use the speaker to hear the question or <b>Hint</b> to count, make groups or share dots.</p>
-    <p>With <b>By Pokémon</b>, a <b>?</b> hides the sign until you start. Stronger Pokémon are more likely to give you × or ÷. The sign stays until you fill the hearts, even if you leave and come back.</p>
-    <p>Training for another level gives you a fresh draw. You can also choose one sign or mix all four in <b>Settings</b>.</p>
+    <p>With <b>By Pokémon</b>, a <b>?</b> hides the sign until you first meet a Pokémon. It keeps that sign for every catch and training level until you reset the game. Stronger Pokémon are more likely to give you × or ÷.</p>
+    <p>You can practise one sign or mix all four in <b>Settings</b>. Choose <b>By Pokémon</b> again to use each Pokémon’s saved sign.</p>
     <p><b>Auto</b> mixes easier and harder questions for each sign. The mix changes as you play to help you get about 4 out of 5 right overall. It works for wild Pokémon and ones you pick. You can set your own number limit in <b>Settings</b>.</p>
     <p>Explore the <b>Map</b> or find a Pokémon in the <b>Pokédex</b>. Visit your catches in the <b>Park</b>. Tap a Pokémon there to train it.</p>
     <p><b>On iPhone</b>, open in Safari and use Share → Add to Home Screen. Turn on Open as Web App if shown. Open the app online until Settings says it’s ready offline.</p>

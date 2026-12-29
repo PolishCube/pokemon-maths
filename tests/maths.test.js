@@ -96,7 +96,7 @@ test('Each tier can draw all four signs, with increasing chances of multiplicati
   }
   assert.deepEqual(observed,[[55,30,10,5],[35,35,20,10],[20,25,35,20],[10,15,40,35]]);
 });
-test('An encounter keeps its sign across misses, detours, practice changes and reloads until all hearts are filled',t=>{
+test('A Pokémon keeps its first sign across catches, training, detours and reloads for the whole save',t=>{
   let roll=0.99;
   t.mock.method(Math,'random',()=>roll);
   let s=start();
@@ -126,13 +126,63 @@ test('An encounter keeps its sign across misses, detours, practice changes and r
   assert.equal(s.q.op,'÷');
   assert.equal(correct(s),'correct');
   assert.equal(correct(s),'caught');
-  assert.equal(challenge(reload(s),150),null);
+  s=reload(s);
+  assert.equal(challenge(s,150).op,'÷');
   choose(s,150);
-  assert.equal(s.q.op,'+');
+  assert.equal(s.q.op,'÷');
   correct(s);
   correct(s);
   assert.equal(correct(s),'trained');
-  assert.equal(practiceSign(s,150),undefined);
+  choose(s,1);
+  s=reload(s);
+  assert.equal(practiceSign(s,150),'÷');
+  choose(s,150);
+  assert.equal(s.q.op,'÷');
+  assert.equal(level(s,150),2);
+  const fresh=start();
+  assert.equal(challenge(fresh,150),null);
+  choose(fresh,150);
+  assert.equal(fresh.q.op,'+');
+});
+test('Fixed and Mixed practice never replace a saved sign, even when a level finishes',t=>{
+  let roll=0.99;
+  t.mock.method(Math,'random',()=>roll);
+  let s=start();
+  s.mode='add';
+  choose(s,150);
+  assert.equal(s.q.op,'+');
+  assert.equal(s.encounterOps[150],'÷');
+  roll=0;
+  for (const mode of ['add','mix']) {
+    s.mode=mode;
+    if (s.won) choose(s,150);
+    for (let i=0;i<hearts(150);i++) correct(s);
+    assert.ok(s.won);
+    s=reload(s);
+    assert.equal(s.encounterOps[150],'÷');
+  }
+  s.mode='auto';
+  choose(s,150);
+  assert.equal(s.q.op,'÷');
+});
+test('Old saves recover known signs and fill a missing sign once on the next encounter',t=>{
+  let roll=0;
+  t.mock.method(Math,'random',()=>roll);
+  const old={version:2,mode:'auto',id:150,won:true,score:{25:2,7:2,150:3}};
+  const fixed=reload(old);
+  assert.deepEqual(fixed.encounterOps,{25:'+',7:'−',150:'÷'});
+  // The per-level release cleared completed entries but kept the last question.
+  let s=reload({...old,encounterOps:{},q:{a:3,b:2,op:'×',choices:[5,6,7,8]}});
+  assert.equal(s.won,true);
+  assert.deepEqual(s.encounterOps,{25:'+',150:'×'});
+  choose(s,7);
+  assert.equal(s.q.op,'+');
+  correct(s);
+  assert.equal(correct(s),'trained');
+  roll=0.99;
+  s=reload(s);
+  choose(s,7);
+  assert.equal(s.q.op,'+');
 });
 test('Struggling with the easiest division reduces future draws without changing a locked sign',t=>{
   let roll=0.75;
@@ -328,8 +378,10 @@ test('Dropping a band preserves the revealed question on reload until Next quest
 });
 test('Complete all 151 catches, mistakes, saved hearts and training',()=>{
   let state=start();
+  const signs={};
   for(let i=0;i<total;i++) {
     const id=state.id;
+    signs[id]=state.q.op;
     assert.ok(areaOf(id));
     assert.equal(tryAnswer(state,-1),'ignore');
     for(let j=1;j<=hearts(id);j++){
@@ -344,7 +396,10 @@ test('Complete all 151 catches, mistakes, saved hearts and training',()=>{
     assert.equal(caughtCount(state),i+1);
     choose(state,nextWild(state));
   }
+  assert.deepEqual(state.encounterOps,signs);
+  assert.equal(state.q.op,signs[state.id]);
   for(let i=1;i<=hearts(state.id);i++)assert.equal(correct(state),i===hearts(state.id)?'trained':'correct');
+  assert.deepEqual(reload(state).encounterOps,signs);
   assert.equal(caughtCount(state),151);
 });
 test('A mid-catch detour keeps both sets of hearts',()=>{
