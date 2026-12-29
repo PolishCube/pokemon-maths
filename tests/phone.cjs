@@ -177,6 +177,8 @@ async function run(base) {
     assert.ok(cached.some(s=>s.endsWith('frames.js')));
     assert.ok(!cached.some(s=>s.endsWith('art/kanto.jpg')));
     assert.ok(cached.some(s=>s.endsWith('art/park.webp')));
+    assert.ok(cached.some(s=>s.endsWith('art/park-details.svg')));
+    assert.ok(cached.some(s=>s.endsWith('park-life.js')));
     if (chrome) await ctx.setOffline(true);
     else if (!live) {
       server.close();

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024">
+  <!-- Fine foreground details in the same coordinates as the paths and banks. -->
+  <defs>
+    <radialGradient id="red" cx=".7" cy=".16" r=".84">
+      <stop stop-color="#ffe89b"/><stop offset=".32" stop-color="#ff7333"/>
+      <stop offset=".64" stop-color="#f32b16"/><stop offset=".9" stop-color="#a70e0c"/><stop offset="1" stop-color="#641321"/>
+    </radialGradient>
+    <linearGradient id="green" x2=".3" y2="1">
+      <stop stop-color="#f4ff66"/><stop offset=".48" stop-color="#8cc609"/><stop offset="1" stop-color="#33812a"/>
+    </linearGradient>
+    <g id="apple" stroke-linejoin="round">
+      <ellipse cy="6" rx="9.7" ry="2.5" fill="#233911" opacity=".6"/>
+      <path fill="url(#red)" stroke="#351c16" stroke-width=".92"
+        d="M0-5C7-10 11-3 6 4Q3 9 0 7C-7 10-13-9-3-6.3Z"/>
+      <path d="M-3-5Q0-2 4-5M0-4Q0-8-3-10" stroke="#542214" fill="none" stroke-width="1.35" stroke-linecap="round"/>
+      <path d="M-1-7Q1-13 7-10Q3-5-1-7" fill="url(#green)" stroke="#254121" stroke-width=".8"/>
+      <path d="M4-4Q6-4 6-1L4-2ZM-6-3Q-5-6-3-4" fill="#fffadd"/>
+      <path d="M-5 3Q-2 7 2 5" fill="none" stroke="#f1491b" stroke-width=".6"/>
+    </g>
+    <g id="coconut" stroke-linejoin="round">
+      <ellipse rx="12" ry="3" cy="7" fill="#603423" opacity=".56"/>
+      <path d="M-9-4Q-13 8 1 9Q10 8 9-4" fill="#a04a18" stroke="#321e14" stroke-width="1.15"/>
+      <path d="M-8 0Q-7 6-1 8M-5 3L-2 7M4 6L7 3" stroke="#552b20" fill="none"/>
+      <ellipse rx="9.4" ry="6" cy="-2" fill="#fff6ce" stroke="#4a2412" stroke-width="1.35"/>
+      <ellipse rx="6.5" ry="3.8" cy="-2.5" fill="#fff" stroke="#fffbde"/>
+      <path d="M-6-2Q-6-7 2-6Q6-5 6-3Q1-6-6-2" fill="#b1824c"/>
+    </g>
+    <g id="sprig">
+      <path d="M-9-5Q-4-5-2-2L-4-9L1-3Q4-9 9-9Q4-6 3-2Q6-4 9-3L4 0Q0 2-4 0Z" fill="#457215"/>
+      <path d="M-7-6L-2-2L-3-7L0-4L2-2Q4-6 7-7L4-2L7-3L3 0L-3-1Z" fill="url(#green)"/>
+      <path d="M-4-8L0-2M3-4L7-8" stroke="#fff57c" stroke-width=".65"/>
+    </g>
+    <g id="bloom">
+      <use href="#sprig"/>
+      <path d="M-1-1L-6-9M2-1L4-11" stroke="#385626" stroke-width="1.2" fill="none"/>
+      <g fill="#fffcdf" stroke="#8c591b" stroke-width=".55">
+        <path d="M3-11C-2-17 9-16 5-11C12-12 7-5 5-9C5-5-1-7 2-10C-3-9-1-14 3-11"/>
+        <ellipse cx="-6" cy="-9" rx="2.45" ry="1.8"/>
+      </g>
+      <circle cx="4" cy="-10.4" r="1.7" fill="#ffa719"/><circle cx="-6" cy="-9" r="1" fill="#ff8911"/>
+    </g>
+    <g id="wave" fill="none" stroke-linecap="round">
+      <path d="M-18 1Q-13-1-8 0Q-2 2 4-1M-4 3Q3 3 9 1M13 1L16 0" stroke="#197e98" stroke-width="1" opacity=".7"/>
+      <path d="M-14 0Q-5 2 3-1M0 2Q8 0 11 0M14 0L17-1" stroke="#dcffff" stroke-width=".8"/>
+    </g>
+    <g id="grass">
+      <path d="M-9 2Q-5 0-1 2M1 0Q4-2 9-1" stroke="#45651a" fill="none" opacity=".68"/>
+      <path d="M-8 1Q-7-2-3 1L-4-2Q0 0-1 1ZM2-1Q4-4 8-2Q5-2 2-1M10-2Q11-4 14-4" fill="#ecff7b" opacity=".82"/>
+    </g>
+  </defs>
+
+  <use href="#apple" transform="translate(911 244) rotate(-14)"/>
+  <use href="#apple" transform="translate(931 240) rotate(12) scale(.96)"/>
+  <use href="#apple" transform="translate(1107 209) scale(.55)"/>
+  <use href="#apple" transform="translate(1124 278) scale(.53)"/>
+  <use href="#coconut" transform="translate(965 724) rotate(12)"/>
+  <use href="#sprig" transform="translate(938 720) scale(.74)"/>
+  <use href="#sprig" transform="translate(1095 701)"/>
+  <use href="#sprig" transform="translate(822 388) scale(.72)"/>
+  <use href="#sprig" transform="translate(884 378) scale(.85)"/>
+  <use href="#bloom" transform="translate(878 225) scale(.75)"/>
+  <use href="#bloom" transform="translate(947 254) scale(.68)"/>
+  <use href="#bloom" transform="translate(814 303) scale(.6)"/>
+  <use href="#bloom" transform="translate(1144 285) scale(.76)"/>
+  <use href="#bloom" transform="translate(862 378) scale(.54)"/>
+  <use href="#grass" x="984" y="273"/><use href="#grass" x="938" y="293"/>
+  <use href="#grass" x="1082" y="249"/><use href="#grass" x="1006" y="219"/>
+  <use href="#grass" x="967" y="195"/><use href="#grass" x="1252" y="219"/>
+  <use href="#grass" x="833" y="345"/><use href="#grass" x="858" y="368"/>
+  <use href="#grass" x="1033" y="315"/><use href="#grass" x="1119" y="320"/>
+  <use href="#wave" transform="translate(854 389) rotate(-10) scale(.74)"/>
+  <use href="#wave" transform="translate(803 405) rotate(-19) scale(.5)"/>
+  <use href="#wave" transform="translate(1149 405) rotate(-21) scale(.59)"/>
+  <use href="#wave" x="1014" y="693"/><use href="#wave" x="982" y="690"/>
+  <use href="#wave" x="1048" y="674"/><use href="#wave" x="1073" y="682"/>
+  <use href="#wave" x="319" y="303"/><use href="#wave" x="449" y="264"/>
+  <use href="#wave" x="378" y="354"/><use href="#wave" x="296" y="365"/>
+</svg>

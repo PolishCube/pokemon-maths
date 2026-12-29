@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.cjs",
-    "test": "node --test tests/maths.test.js && node tests/phone.cjs && node tests/edges.cjs && node tests/park.cjs"
+    "test": "node --test tests/maths.test.js tests/park-life.test.js && node tests/phone.cjs && node tests/edges.cjs && node tests/park.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

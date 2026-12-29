@@ -1,95 +1,23 @@
-import {profiles, species, isCaught, level, total, hearts, practiceSign} from './game.js';
+import {species, isCaught, level, total, hearts, practiceSign} from './game.js';
 import {paint} from './sprites.js';
+import {residents, facesRight, activities, canVisit, direct, advance, shadeAt} from './park-life.js';
 
 export const homeNames = {meadow:'Meadow', pond:'Pond', oasis:'Oasis', ridge:'Ridge'};
 const icons = {meadow:'park',pond:'water',oasis:'palm',ridge:'volcano'};
 const width=1536, height=1024;
 const $ = id=>document.getElementById(id);
+const center = p=>[p.at.x,p.at.y-.42*p.display];
 const landmarks = {
   meadow:[974,252], pond:[365,297], oasis:[1099,685], ridge:[432,694]
 };
 
-// One permanent spot per species in art/park.webp. Coordinates are measured
-// at the feet or waterline. Keep families together along the natural contours.
-const homes = {
-  meadow:[
-    [1,782,315],[2,844,291],[3,807,357],
-    [10,745,181],[11,669,188],[12,825,151],
-    [13,1148,106],[14,1078,145],[15,1166,163],
-    [16,1268,125],[17,1324,172],[18,1392,189],
-    [19,1039,301],[20,1107,328],
-    [25,958,258],[26,1019,228],
-    [29,615,459],[30,669,486],[31,558,477],
-    [32,686,402],[33,746,377],[34,802,425],
-    [37,1176,292],[38,1241,308],
-    [39,704,128],[40,647,146],
-    [43,1170,440],[44,1235,455],[45,1119,478],
-    [46,935,374],[47,990,387],
-    [48,1196,337],[49,1306,291],
-    [58,1285,236],[59,1217,211],
-    [69,863,381],[70,918,418],[71,1058,425],
-    [77,1099,193],[78,1032,181],
-    [83,656,314],[108,740,460],[113,1101,89],[114,689,354],
-    [122,1207,100],[123,585,131],[127,713,233],
-    [132,984,310],[133,896,276],[143,875,210],[151,989,116]
-  ],
-  pond:[
-    [7,372,326],[8,253,305],[9,323,357],
-    [54,207,269],[55,171,306],
-    [60,400,364],[61,458,387],[62,339,401],
-    [72,489,245],[73,551,261],
-    [79,196,360],[80,151,260],
-    [86,393,212],[87,440,239],
-    [90,522,301],[91,597,285],
-    [98,363,450],[99,490,420],
-    [116,268,349],[117,247,393],
-    [118,310,296],[119,353,244],
-    [120,456,286],[121,418,318],
-    [129,281,259],[130,470,201],[131,399,268],[134,588,340],
-    [138,436,438],[139,483,340],[140,103,311],[141,640,406],
-    [144,224,149],[147,268,218],[148,540,393],[149,552,168]
-  ],
-  oasis:[
-    [21,1144,535],[22,1275,479],
-    [23,1199,628],[24,1255,685],
-    [27,1100,734],[28,1182,710],
-    [50,982,789],[51,1028,846],
-    [52,1276,558],[53,1356,520],
-    [56,1070,619],[57,1165,589],
-    [84,1156,777],[85,1238,738],
-    [96,845,727],[97,921,694],
-    [102,980,725],[103,997,647],
-    [104,1075,803],[105,961,908],
-    [111,1032,758],[112,923,768],
-    [115,1210,555],[128,1105,566],[135,1241,601],[145,1403,356]
-  ],
-  ridge:[
-    [4,418,677],[5,336,659],[6,290,495],
-    [35,616,599],[36,686,562],
-    [41,101,569],[42,190,509],
-    [63,557,858],[64,472,884],[65,521,934],
-    [66,466,734],[67,550,723],[68,508,796],
-    [74,426,610],[75,522,596],[76,555,638],
-    [81,642,672],[82,602,540],
-    [88,236,729],[89,302,719],
-    [92,116,650],[93,184,703],[94,268,604],
-    [95,709,786],[100,364,841],[101,426,850],
-    [106,638,813],[107,679,746],
-    [109,236,838],[110,155,781],
-    [124,610,762],[125,745,734],[126,377,715],[136,477,636],
-    [137,731,597],[142,815,512],[146,198,577],[150,562,793]
-  ]
-};
-const onBank = new Set([54,55,79,80,98,99,138,140,141]);
-const distance = (p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
-
 // Lightweight, non-interactive accents at landmarks in the new panorama.
 function scenery(terrain) {
   const marks={
-    leaf:[[819,88],[853,122],[947,87],[992,96],[1204,133],[717,279]],
-    cascade:[[311,120],[325,129],[338,120],[348,130]],
+    leaf:[[727,108],[806,114],[954,95],[1034,113],[1256,147],[1290,167]],
+    cascade:[[318,120],[331,129],[340,120],[346,130]],
     glint:[[351,237],[409,272],[222,291],[465,367],[1053,672],[1295,710],[1399,519],[1454,683],[875,924]],
-    sand:[[1081,552],[1020,703],[968,768],[1178,585],[1120,741]],
+    sand:[[1081,812],[1020,721],[968,768],[1248,585],[1120,741]],
     ember:[[105,584],[174,570],[220,592],[291,649],[102,688],[229,752],[148,856],[370,713]]
   };
   const layer=document.createElement('div');
@@ -108,26 +36,25 @@ function scenery(terrain) {
   terrain.append(layer);
 }
 
-// Size each sprite to the space available around its home. A new catch
-// never displaces a neighbour. Draw the foreground last for depth.
-export function residents(state) {
-  const pets=[];
-  for(const [home,points] of Object.entries(homes)) {
-    for(const [id,x,y] of points) {
-      if(!isCaught(state,id))continue;
-      const kind=profiles[id].flies?'fly':home==='pond'&&!onBank.has(id)?'swim':'walk';
-      pets.push({id,home,x,y,kind});
+function pose(p,el){
+  // Moving the button itself keeps the hit target under the sprite at every zoom.
+  const dx=(p.at.x-p.x)/p.display*100,dy=(p.at.y-p.y)/p.display*100;
+  el.style.translate=dx+'% '+dy+'%';
+  el.style.zIndex=Math.round(p.at.y);
+  el.firstChild.style.transform='scaleX('+(-p.face)+')';
+  el.style.setProperty('--light',(1-.19*shadeAt(p)).toFixed(2));
+  if(el.dataset.action!==p.action){
+    if(p.id===25&&(p.action==='shade'||el.dataset.action==='shade')){
+      paint(el.querySelector('canvas'),25,p.action==='shade');
     }
+    el.lastChild.removeAttribute('style');
+    el.dataset.action=p.action;
   }
-  pets.sort((p,q)=>p.y-q.y);
-  for (const p of pets) {
-    const gap=Math.min(123,...pets.map(q=>p===q?Infinity:distance(p,q)));
-    const size=gap*(hearts(p.id)===3 ? .86 : .76);
-    p.size=Math.round(Math.min(size,p.kind==='swim'?75:104,p.y-35));
-    p.travel=Math.min(10, Math.floor((gap-p.size)*.37));
+  if(p.action==='drink'||p.action==='eat'){
+    const accent=el.lastChild;
+    accent.style.left=50+(p.spot.fx-p.at.x)*100/p.display+'%';
+    accent.style.top=94+(p.spot.fy-p.at.y)*100/p.display+'%';
   }
-  for(const p of pets)p.y-=Math.round(.41*p.size);
-  return pets;
 }
 
 export function openPark({state,show,icon,go,effect,moving},target) {
@@ -152,55 +79,93 @@ export function openPark({state,show,icon,go,effect,moving},target) {
       </button>`).join('')}
     </div>`);
   const view=$('parkView'), terrain=$('terrain'), card=$('visitCard');
-  if(moving())scenery(terrain);
   let current=initial?.home || 'meadow';
   const zooms=[1,1.48,2.15,3.1,4.4];
   const homeZoom=()=>(view.clientWidth<view.clientHeight||view.clientWidth<980) ? 1 : 0;
   let magnification=target && initial ? (initial.size<60 ? 2 : 1) : homeZoom();
   let selected=null,overview=false,previous=null,scale=0;
+  let commanded=false,following=false,held=null;
   const tabs = Array.from($('habitats').children);
+  const nodes = new Map();
   const hideCard = ()=>{
-    if (selected) selected.classList.remove('selected');
+    if (selected){
+      const el=nodes.get(selected.id);
+      el.classList.remove('selected','inspecting');
+      if(commanded&&!moving()){
+        direct(selected,pets,null,true);
+        pose(selected,el);
+      }
+    }
     selected=null;
+    commanded=following=false;
     card.hidden=true;
   };
+  function focusPoint(p) {
+    const [x,y]=center(p);
+    const item=p.spot?.fx;
+    const dx=item?Math.sign(item-p.spot.x)*p.display*.11:0;
+    // Leave room above the card for the resident and its destination.
+    return [x+dx,y+Math.max(0,view.clientHeight-card.offsetTop-70)/(2*scale)];
+  }
   function visit(p,el) {
     hideCard();
     const {id} = p;
-    selected=el;
+    selected=p;
     el.classList.add('selected');
+    if(p.action==='move')el.classList.add('inspecting');
+    const options={shade:[icons[p.home],'Shade'],drink:['water','Drink'],eat:['apple','Eat']};
+    const outings=canVisit(p)
+      ? '<section class="outings" aria-label="Park activities">'+activities.map(action=>{
+        const [symbol,name]=options[action];
+        return `<button data-outing="${action}" aria-pressed="false">${icon(symbol)}${name}</button>`;
+      }).join('')+'</section>' : '';
     card.innerHTML=`<canvas></canvas>
       <div><strong>${species[id]}</strong><small>Level ${level(state,id)} · ${practiceSign(state,id) || (state.mode==='mix'?'Mixed':'?')} · ${hearts(id)} hearts</small></div>
       <button class="key go" id="train">Train</button>
-      <button class="dismiss" aria-label="Dismiss details">${icon('close')}</button>`;
+      <button class="dismiss" aria-label="Dismiss details">${icon('close')}</button>${outings}`;
     card.hidden=false;
     paint(card.querySelector('canvas'),id);
     $('train').onclick=()=>go(id);
     card.querySelector('.dismiss').onclick=hideCard;
+    const commands=card.querySelectorAll('[data-outing]');
+    for(const button of commands)button.onclick=()=>{
+      const action=button.getAttribute('aria-pressed')==='true'?null:button.dataset.outing;
+      for(const item of commands)item.setAttribute('aria-pressed',String(action===item.dataset.outing));
+      el.classList.remove('inspecting');
+      commanded=following=true;
+      effect('tap');
+      direct(p,pets,action,!moving());
+      pose(p,el);
+      locate(focusPoint(p));
+    };
   }
-  const nodes = new Map();
   for (const p of pets) {
     const el = document.createElement('button');
     el.className='resident '+p.kind;
+    if(p.gait==='hop'||p.gait==='slide')el.classList.add(p.gait);
     el.dataset.pet=p.id;
     el.setAttribute('aria-label',species[p.id]+', level '+level(state,p.id)+', '+homeNames[p.home]);
     el.style.left=p.x/width*100+'%';
     el.style.top=p.y/height*100+'%';
-    el.style.width=p.size/width*100+'%';
     el.style.setProperty('--delay',(-p.id*1.37)+'s');
-    el.style.setProperty('--pace',(5+p.id%7*.72)+'s');
-    el.style.setProperty('--roam',p.travel/p.size*100+'%');
-    el.innerHTML='<span><canvas></canvas></span>';
+    el.style.setProperty('--pace',(2.6+p.id%7*.19)+'s');
+    el.style.setProperty('--stride',p.stride+'s');
+    if(facesRight.has(p.id))el.style.setProperty('--orient','-1');
+    el.innerHTML='<span><canvas></canvas></span><i aria-hidden="true"></i>';
     paint(el.querySelector('canvas'),p.id);
+    p.display=p.size;
+    el.onpointerdown=()=>{held=p;};
+    el.onpointerup=el.onpointercancel=el.onpointerleave=()=>{held=null;};
     el.onclick=e=>{
       e.stopPropagation();
       if(overview){
         overview=false;
         magnification=p.size<60?2:1;
-        resize([p.x,p.y]);
+        resize(center(p));
+        schedule();
       }
       effect('bounce');
-      if (selected===el) hideCard();
+      if (selected===p) hideCard();
       else visit(p,el);
     };
     nodes.set(p.id,el);
@@ -214,7 +179,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     const left=Math.min(...group.map(p=>p.x-p.size/2));
     const right=Math.max(...group.map(p=>p.x+p.size/2));
     spans[home]=right-left;
-    const y=group.reduce((sum,p)=>sum+p.y,0)/group.length;
+    const y=group.reduce((sum,p)=>sum+center(p)[1],0)/group.length;
     return [home,[(left+right)/2,y]];
   }));
   function highlight(home) {
@@ -242,6 +207,14 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     scale=next;
     terrain.style.width=Math.ceil(width*scale)+'px';
     terrain.style.height=Math.ceil(height*scale)+'px';
+    // The highest zoom should still fit the visitor and a snack on a phone.
+    const limit=Math.min(w*.73,h*.43)/scale;
+    for(const p of pets){
+      p.display=Math.min(p.size,limit);
+      const el=nodes.get(p.id);
+      el.style.width=p.display/width*100+'%';
+      pose(p,el);
+    }
     view.classList.toggle('overview',overview);
     view.style.setProperty('--map-half',height*scale/2+'px');
     $('whole').setAttribute('aria-pressed',String(overview));
@@ -249,7 +222,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     $('closer').disabled=magnification===zooms.length-1;
     $('further').disabled=magnification===0;
     if(overview)view.scrollTo({left:0,top:0,behavior:'instant'});
-    else locate(point,animate);
+    else locate(following?focusPoint(selected):point,animate);
   }
   function zoom(delta) {
     const point=midpoint();
@@ -265,6 +238,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     }
     overview=!overview;
     resize(previous.point,false,previous.scale);
+    schedule();
   };
   terrain.onclick=e=>{
     if(overview){
@@ -273,6 +247,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
       overview=false;
       magnification=1;
       resize(point);
+      schedule();
     }else if(e.target===terrain&&pets.length)hideCard();
   };
   for(const t of tabs)t.onclick=()=>{
@@ -282,6 +257,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     magnification=1;
     overview=false;
     resize(markers[home],true);
+    schedule();
     effect('tap');
   };
   // Compare actual scroll destinations, including the limits at the
@@ -298,7 +274,9 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   };
   // iPhone pans with native touch scrolling. Also support mouse dragging.
   let drag;
+  view.onwheel=view.onkeydown=()=>{following=false;};
   view.onpointerdown=e=>{
+    following=false;
     if(!overview&&e.pointerType==='mouse'&&e.target===terrain) {
       drag={x:e.clientX+view.scrollLeft,y:e.clientY+view.scrollTop};
       view.setPointerCapture(e.pointerId);
@@ -309,7 +287,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   };
   view.onlostpointercapture=()=>{drag=null;};
   highlight(current);
-  if(initial && (target || (preferred && !spans[current])))resize([initial.x,initial.y]);
+  if(initial && (target || (preferred && !spans[current])))resize(center(initial));
   else resize(markers[current],true);
   if (target && initial) visit(initial,nodes.get(initial.id));
   if (!pets.length) {
@@ -323,12 +301,41 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     const size=view.clientWidth+'x'+view.clientHeight;
     if (lastSize!==size) {
       lastSize=size;
-      const p = selected && pets.find(p=>p.id===Number(selected.dataset.pet));
       if(overview)previous.scale=0;
       else if(!selected)magnification=homeZoom();
-      resize(p ? [p.x,p.y] : markers[current],!p);
+      resize(selected?center(selected):markers[current],!selected);
     }
   });
   observer.observe(view);
-  return ()=>observer.disconnect();
+  // Only update residents in transit. Idle breathing and water movement
+  // use CSS, so even a full collection doesn't repaint on every tick.
+  const reduction=matchMedia('(prefers-reduced-motion: reduce)');
+  let frame, last=0;
+  function animate(now) {
+    if(now-last>=1000/32){
+      const changed=advance(pets,Math.min(.1,(now-last)/1000),selected,commanded,held);
+      last=now;
+      if(following&&changed.includes(selected))locate(focusPoint(selected));
+      for(const p of changed)pose(p,nodes.get(p.id));
+    }
+    frame=requestAnimationFrame(animate);
+  }
+  function schedule(){
+    cancelAnimationFrame(frame);
+    terrain.classList.toggle('paused',overview||!moving()||document.hidden);
+    if(moving()&&!terrain.querySelector('.scenery'))scenery(terrain);
+    if(!overview&&moving()&&!document.hidden&&pets.length){
+      last=performance.now();
+      frame=requestAnimationFrame(animate);
+    }
+  }
+  document.addEventListener('visibilitychange',schedule);
+  reduction.addEventListener('change',schedule);
+  schedule();
+  return ()=>{
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    document.removeEventListener('visibilitychange',schedule);
+    reduction.removeEventListener('change',schedule);
+  };
 }

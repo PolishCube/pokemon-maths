@@ -84,7 +84,10 @@ nav .pixel{width:1.35em;height:1.35em}
   touch-action:pan-x pan-y pinch-zoom;outline-offset:-3px
 }
 #parkView::-webkit-scrollbar{display:none}
-#terrain{position:relative;overflow:hidden;background:#65b136 url("art/park.webp") center/100% 100%;cursor:grab}
+#terrain{
+  position:relative;isolation:isolate;overflow:hidden;cursor:grab;
+  background:url("art/park-details.svg") center/100% 100%,#65b136 url("art/park.webp") center/100% 100%
+}
 #terrain:active{cursor:grabbing}
 #islandHelp{display:none}
 #parkView.overview{
@@ -138,46 +141,105 @@ nav .pixel{width:1.35em;height:1.35em}
 @keyframes glimmer{0%,48%,82%,100%{opacity:0;transform:scale(.35)}65%{opacity:1;transform:scale(1.15)}}
 @keyframes drift{18%{opacity:.6}56%,100%{opacity:0;transform:translate(430%,-240%) scaleX(1.65)}}
 @keyframes rise{9%,29%{opacity:.95}49%{transform:translate(440%,-1300%)}85%,100%{opacity:0;transform:translate(-290%,-2600%)}}
-.resident{position:absolute;display:block;transform:translate(-50%,-50%);aspect-ratio:1;cursor:pointer;border-radius:50%;z-index:1}
-button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brightness(1.12);z-index:2}
+/* The map is in world coordinates. Keep shadows on the ground while
+   the supplied illustrations turn, rise, land and lean towards food. */
+.resident{
+  position:absolute;display:block;transform:translate(-50%,-94%);transition:none;
+  aspect-ratio:1;cursor:pointer;border-radius:50%;--orient:1;--light:1
+}
+button.resident:not(:disabled):hover{transform:translate(-50%,-94%);filter:brightness(1.1);z-index:1025!important}
+.resident::before{
+  content:"";position:absolute;bottom:-1%;left:13%;right:13%;height:15%;
+  border-radius:50%;background:#17294559;box-shadow:0 0 0 2px #17294517
+}
 .resident span{
-  display:block;position:relative;width:100%;height:100%;
-  animation:roam var(--pace) ease-in-out var(--delay) infinite
+  display:block;width:100%;height:100%;pointer-events:none;
+  filter:brightness(var(--light)) drop-shadow(0 1.5px 1px #25264472)
 }
 .resident canvas{
-  position:absolute;inset:0;object-fit:contain;object-position:center bottom;
-  width:100%;height:100%;filter:drop-shadow(0 1.5px 1px #25264472);pointer-events:none;
-  animation:step var(--pace) ease-in-out var(--delay) infinite
+  object-fit:contain;object-position:center bottom;width:100%;height:100%;
+  transform-origin:50% 95%;scale:var(--orient) 1;animation:breathe var(--pace) ease-in-out var(--delay) infinite
 }
-.resident span::before{
-  content:"";position:absolute;bottom:-2%;left:13%;right:13%;height:16%;
-  border-radius:50%;background:#17294560;box-shadow:0 0 0 2px #17294520
+.resident.swim::before{
+  border:2px solid #bcfffc;box-shadow:0 1px 0 3px #d5fff17d;bottom:-4%;
+  left:3%;right:3%;height:22%;background:#185da660;animation:wake var(--pace) ease-in-out var(--delay) infinite
 }
-.resident.swim span::before{
-  border:2px solid #aafff6;box-shadow:0 1px 0 3px #d5fff17d;bottom:-3%;
-  left:3%;right:3%;height:22%;background:#185da660;
+.resident.swim canvas{animation-name:swim}
+.resident.fly canvas{animation-name:soar}
+.resident.fly::before{height:10%;left:23%;right:23%;opacity:.65;animation:floatShadow var(--pace) ease-in-out var(--delay) infinite}
+.resident.walk[data-action=move] canvas{animation:walk var(--stride) ease-in-out infinite}
+.resident.hop[data-action=move] canvas{animation-name:hopStep}
+.resident.slide[data-action=move] canvas{animation-name:slideStep}
+.resident.fly[data-action=move] canvas{animation:glide 1.7s ease-in-out var(--delay) infinite}
+.resident[data-action=shade] canvas{animation:doze 3.6s ease-in-out infinite}
+.resident[data-action=drink] canvas{animation:sip 1.95s ease-in-out infinite}
+.resident[data-action=eat] canvas{animation:nibble 1.65s ease-in-out infinite}
+.resident:is([data-action=shade],[data-action=drink],[data-action=eat])::before{
+  animation:none;left:14%;right:14%;height:14%;opacity:.88
 }
-.resident.swim canvas{animation:bob 2.6s ease-in-out var(--delay) infinite}
-.resident.fly canvas{animation:soar 2.8s ease-in-out var(--delay) infinite}
-.resident.fly span::before{height:10%;left:23%;right:23%;opacity:.7}
-.resident.selected{z-index:3}
-.resident.selected span{animation-play-state:paused}
-.resident.selected span::after{
-  position:absolute;content:"";top:-29%;left:40%;width:20%;aspect-ratio:1;
+.resident.selected{z-index:1026!important}
+.resident.inspecting canvas{animation:breathe var(--pace) ease-in-out infinite}
+#terrain.paused *,#terrain.paused *::before,#terrain.paused *::after{animation:none!important}
+.resident.selected::after{
+  position:absolute;content:"";bottom:105%;left:50%;translate:-50% 0;width:clamp(12px,20%,34px);aspect-ratio:1;pointer-events:none;
   background:#ffdf33;clip-path:polygon(0% 0%,100% 0%,100% 50%,50% 100%,0% 50%);
   animation:bob 1s ease-in-out infinite
 }
 .resident.selected canvas{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px #fff0a0)}
-@keyframes roam{
-  0%,14%,100%{transform:translate(calc(-1 * var(--roam)),1%)}
-  42%,60%{transform:translate(var(--roam),-2%)}
+.resident i{display:none;position:absolute;pointer-events:none;translate:-50% -50%}
+.resident[data-action=drink] i{
+  display:block;z-index:-1;width:48%;aspect-ratio:3.4;border:2px solid #edffff;border-radius:50%;
+  box-shadow:0 1px 1px #007bb3,inset 0 1px 0 #00bec7;animation:sipRing 1.95s ease-out infinite
 }
-@keyframes step{
-  0%,14%,21%,28%,35%,42%,60%,67%,74%,81%,88%,100%{transform:translateY(0)}
-  17%,24%,31%,38%,63%,70%,77%,84%{transform:translateY(-3%)}
+.resident[data-action=drink] i::after{
+  content:"";position:absolute;left:32%;top:12%;width:21%;aspect-ratio:1;
+  border-radius:80% 0 80% 80%;background:#7ceaff;border:1px solid white;
+  animation:splash 1.95s ease-out infinite
 }
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5%)}}
-@keyframes soar{0%,100%{transform:translateY(-8%)}50%{transform:translateY(-20%)}}
+.resident[data-action=eat] i{
+  display:block;width:9%;aspect-ratio:1;background:#ffca47;border-radius:50%;border:1px solid #9d4509;
+  box-shadow:.35em -.3em #fff2bf,-.3em -.6em #ff8b39;animation:crumbs 1.65s ease-out infinite
+}
+.resident[data-action=shade] i{
+  display:block;left:86%;top:18%;width:18%;aspect-ratio:1;background:#f9ffff;
+  clip-path:polygon(0 0,100% 0,100% 23%,39% 76%,100% 76%,100% 100%,0 100%,0 76%,61% 24%,0 24%);
+  animation:nap 3.6s ease-out infinite
+}
+@keyframes breathe{0%,22%,80%,100%{transform:none}51%{transform:scale(1.005,1.023) rotate(-.8deg)}}
+@keyframes walk{
+  0%,50%,100%{transform:none}
+  25%{transform:translateY(-5%) rotate(-4deg)}
+  75%{transform:translateY(-4%) rotate(2deg)}
+}
+@keyframes hopStep{
+  0%,90%,100%{transform:none}
+  12%{transform:scale(1.02,.96)}
+  41%{transform:translateY(-12%) rotate(-4deg)}
+  75%{transform:scale(1.03,.95) rotate(2deg)}
+}
+@keyframes slideStep{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.03,.97)}}
+@keyframes swim{0%,100%{transform:rotate(2deg)}46%{transform:translateY(-6%) rotate(-3deg)}}
+@keyframes wake{0%,100%{transform:scale(.94);opacity:.85}46%{transform:scale(1.09);opacity:.55}}
+@keyframes soar{0%,100%{transform:translateY(-8%) rotate(-2deg)}50%{transform:translateY(-20%) rotate(2deg)}}
+@keyframes glide{0%,100%{transform:translateY(-11%) rotate(-3deg)}50%{transform:translateY(-24%) rotate(-7deg)}}
+@keyframes floatShadow{50%{transform:scale(.82);opacity:.4}}
+@keyframes doze{0%,100%{transform:scale(1.025,.93) rotate(-4deg)}48%{transform:scale(1,.975) rotate(-2deg)}}
+@keyframes sip{
+  0%,100%{transform:none}
+  24%,47%{transform:translateX(-6%) rotate(-14deg) scaleY(.91)}
+  73%{transform:rotate(4deg)}
+}
+@keyframes nibble{
+  0%,100%{transform:none}
+  23%,46%{transform:translateX(-4%) rotate(-11deg) scaleY(.94)}
+  34%,65%,83%{transform:rotate(-3deg)}
+  74%{transform:rotate(2deg) scaleY(.97)}
+}
+@keyframes sipRing{0%,18%{opacity:.55;transform:scale(.62)}34%{opacity:1}85%,100%{opacity:0;transform:scale(1.4)}}
+@keyframes splash{0%,41%{opacity:0;transform:rotate(-45deg)}48%{opacity:1}69%,100%{opacity:0;transform:translate(-70%,-350%) rotate(-45deg)}}
+@keyframes crumbs{0%,29%{opacity:0}42%{opacity:1;transform:translateY(-145%)}72%,100%{opacity:0;transform:translate(65%,60%)}}
+@keyframes nap{0%,10%{opacity:0;transform:scale(.6)}40%{opacity:1}95%,100%{opacity:0;transform:translate(80%,-150%) rotate(15deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10%)}}
 #habitats{
   position:absolute;display:flex;gap:clamp(5px,1.6vw,13px);width:min(674px,calc(100% - 20px - var(--left) - var(--right)));
   left:50%;bottom:calc(var(--bottom) + 20px);transform:translateX(-50%);z-index:4;
@@ -194,13 +256,20 @@ button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brigh
 #magnify button:disabled{opacity:.68}
 #visitCard{
   position:absolute;bottom:calc(99px + var(--bottom));left:50%;transform:translateX(-50%);z-index:5;
-  display:flex;align-items:center;gap:11px;padding:11px 9px 15px 15px;width:min(480px,calc(100% - 28px));
+  display:flex;flex-wrap:wrap;align-items:center;gap:11px;padding:11px 9px 15px 15px;width:min(480px,calc(100% - 28px));
 }
 #visitCard canvas{width:55px;height:55px;object-fit:contain}
 #visitCard div{flex:1;min-width:0}
 #visitCard strong{display:block;font-size:21px;line-height:1.06}
 #visitCard small{font-size:15px;display:block;color:#495480;margin-top:5px}
 #visitCard .go{height:46px;min-width:78px;padding-inline:14px;font-size:18px}
+.outings{flex:0 0 100%;display:flex;gap:7px;padding-right:4px}
+.outings button{
+  flex:1;min-width:0;min-height:44px;border-radius:12px;gap:5px;
+  border:2px solid #b9c5d2;background:#eef3f5;font-size:clamp(15px,4vw,17px)
+}
+.outings svg{width:21px;height:21px}
+.outings [aria-pressed=true]{background:#ffdf54;border-color:var(--ink);box-shadow:inset 0 -3px #fbb237}
 .dismiss{min-height:44px;min-width:37px}
 .dismiss svg{width:22px;height:22px}
 @media(max-width:640px),(max-height:540px) and (orientation:landscape){
@@ -232,5 +301,7 @@ button.resident:not(:disabled):hover{transform:translate(-50%,-50%);filter:brigh
   #habitats svg{width:20px;height:20px}
   #visitCard{bottom:calc(var(--bottom) + 75px);padding-block:5px 9px;width:min(400px,75%)}
   #visitCard canvas{width:42px;height:42px}
+  #visitCard{gap:6px}
+  .outings button{min-height:36px}
   #magnify{top:70px}
 }

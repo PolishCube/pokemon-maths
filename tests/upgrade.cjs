@@ -1,14 +1,14 @@
 // Exercise a real previous service worker in a disposable browser.
-// Use --v2 through --v7 or --v9 for older installations.
+// Use --v2 through --v7, --v9 or --v10 for older installations.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const server = require('../tools/serve.cjs')();
 const handler = server.listeners('request')[0];
 const original = new Map();
-const version=[2,3,4,5,6,7,9].find(n=>process.argv.includes('--v'+n))??10;
+const version=[2,3,4,5,6,7,9,10].find(n=>process.argv.includes('--v'+n))??11;
 const prePark=version===2;
-const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88',7:'f9436e1',9:'3aa8de6',10:'0754373'}[version];
+const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88',7:'f9436e1',9:'3aa8de6',10:'0754373',11:'43ccb63'}[version];
 const files=['index.html','style.css','app.js','game.js','manifest.webmanifest','sprites.js','sw.js'];
 if (!prePark) files.push('roster.js','features.css','park.js','art/park.webp');
 for (const file of files) {
@@ -41,7 +41,7 @@ async function run() {
       : {version:2,id:25,score:{25:4,6:3,7:3,27:2,129:1,150:2},mode:'auto',limit:0,
         motion:false,sound:false,lastCaught:7,wrong:[5],won:false,q:{a:4,b:3,op:'+',choices:[5,7,6,8]}};
     if (version>=9) prior.skill={'+':23,'−':13,'×':9,'÷':-2};
-    if (version===10) prior.encounterOps={25:'+',7:'×',129:'−',150:'+'};
+    if (version>=10) prior.encounterOps={25:'+',7:'×',129:'−',150:'+'};
     await page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[saveKey,prior]);
     legacy=false;
     await page.evaluate(async()=>{
@@ -74,7 +74,7 @@ async function run() {
       img.src='./art/park.webp';
       await img.decode();
       return img.naturalWidth;
-    }),1536);
+    }),4608);
     await page.tap('#whole');
     assert.equal(await page.locator('#whole').getAttribute('aria-pressed'),'true');
     await page.tap('#whole');

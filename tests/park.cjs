@@ -30,15 +30,15 @@ async function run(base) {
     await tap('#begin');
     // Load a pre-update save containing three levels, partial catches and
     // a group of wild Pokémon that should not be in the park.
-    const load = async (caught,focus=25)=>{
-      await page.evaluate(({caught,focus})=>{
+    const load = async (caught,focus=25,motion=false)=>{
+      await page.evaluate(({caught,focus,motion})=>{
         const score = Object.fromEntries(caught.map(n=>[n,3]));
         score[25]=9;
         if (!score[1])score[1]=2;
         if (!score[6])score[6]=1;
-        const s={id:focus,score,sound:false,motion:false,mode:'mix',limit:10};
+        const s={id:focus,score,sound:false,motion,mode:'mix',limit:10};
         localStorage.setItem('polishcube.pokemon-maths.v1',JSON.stringify(s));
-      },{caught,focus});
+      },{caught,focus,motion});
       await page.reload();await get('#answers button').first().waitFor();
     };
     const ids = [25,12,19,37,133,143,26,7,54,61,79,118,131,4,42,74,104,150,27,103,84,111];
@@ -60,6 +60,10 @@ async function run(base) {
     assert.equal(await get('[data-pet="6"]').count(),0);
     await tap('[data-pet="25"]');await pic('visit');
     assert.match(await get('#visitCard').innerText(),/Level 3/);
+    await tap('[data-outing="shade"]');
+    assert.equal(await get('.resident.selected').getAttribute('data-action'),'shade');
+    await tap('[data-outing="shade"]');
+    assert.equal(await get('.resident.selected').getAttribute('data-action'),'idle');
     await tap('.dismiss');await tap('[data-home="pond"]');await pic('pond');
     await tap('[data-pet="7"]');await pic('squirtle');
     await tap('[data-home="oasis"]');await pic('oasis');
@@ -136,8 +140,45 @@ async function run(base) {
     assert.deepEqual(collisions,[]);
     await tap('#close');await size(320,568);await tap('#dex');await pic('small-dex');
     await tap('#close');await tap('#settings');await pic('small-settings');
+    await tap('#close');
+
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await load([25,27,7,4],25,true);
+    await tap('#park');
+    const outing=async (action,label)=>{
+      const alreadyThere=(await get('.resident.selected').getAttribute('data-action'))===action;
+      await tap('[data-outing="'+action+'"]');
+      if(!alreadyThere)assert.equal(await get('.resident.selected').getAttribute('data-action'),'move');
+      await get('.selected[data-action="'+action+'"]').waitFor({timeout:13000});
+      const r=await get('.resident.selected').boundingBox();
+      const card=await get('#visitCard').boundingBox();
+      assert.ok(r.x+r.width/2>0&&r.x+r.width/2<page.viewportSize().width);
+      assert.ok(r.y+r.height/2>0&&r.y+r.height/2<card.y);
+      assert.ok(card.x>=0&&card.x+card.width<=page.viewportSize().width);
+      await pic(label);
+    };
+    await tap('[data-pet="25"]');
+    await outing('shade','shade-small');
+    assert.ok(await get('.resident.selected').evaluate(el=>Number(el.style.getPropertyValue('--light'))<.9));
+    await size(390,844);
+    while(await get('#closer').isEnabled())await tap('#closer');
+    await outing('eat','eat-zoom');
+    await outing('drink','drink-zoom');
+    await tap('[data-home="oasis"]');
+    await get('[data-home="oasis"][aria-pressed=true]').waitFor();
+    await tap('[data-pet="27"]');
+    await outing('drink','oasis-drink');
+    await size(844,390);
+    await outing('shade','oasis-shade');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await tap('[data-outing="eat"]');
+    assert.equal(await get('.resident.selected').getAttribute('data-action'),'eat');
+    assert.equal(await get('.resident.selected').evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
+    await tap('#train');
+    assert.equal(await get('#name').textContent(),'Sandshrew');
+    await get('#terrain').waitFor({state:'detached'});
     assert.deepEqual(errors,[]);
-    console.log('PASS legacy saves, all 151 residents, habitats, zoom, train, sharing and park links',base);
+    console.log('PASS legacy saves, all 151 residents, park activities, reduced motion, zoom, train, sharing and park links',base);
   }finally{await browser.close();}
 }
 const start=base=>run(base).catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(server.listening)server.close();});
