@@ -1,14 +1,14 @@
 // Exercise a real previous service worker in a disposable browser.
-// Use --v2 through --v6 for older installations.
+// Use --v2 through --v7 for older installations.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const server = require('../tools/serve.cjs')();
 const handler = server.listeners('request')[0];
 const original = new Map();
-const version=[2,3,4,5,6].find(n=>process.argv.includes('--v'+n))??7;
+const version=[2,3,4,5,6,7].find(n=>process.argv.includes('--v'+n))??9;
 const prePark=version===2;
-const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88',7:'f9436e1'}[version];
+const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88',7:'f9436e1',9:'3aa8de6'}[version];
 const files=['index.html','style.css','app.js','game.js','manifest.webmanifest','sprites.js','sw.js'];
 if (!prePark) files.push('roster.js','features.css','park.js','art/park.webp');
 for (const file of files) {
@@ -31,6 +31,8 @@ async function run() {
     const base = 'http://127.0.0.1:'+server.address().port+'/pokemon-maths/';
     await page.goto(base);
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    // The worker can take control before the sprite sheet finishes loading.
+    await page.waitForSelector('#answers button');
     assert.equal(await page.locator('#meter .heart').count(),prePark?3:2);
     assert.equal(await page.locator('#sprite').evaluate(el=>el.width),version>=4?222:70);
     const saveKey='polishcube.pokemon-maths.v1';
@@ -38,6 +40,7 @@ async function run() {
       ? {id:25,score:{25:6,6:3,7:4,27:3,129:1,150:2},mode:'mix',limit:10}
       : {version:2,id:25,score:{25:4,6:3,7:3,27:2,129:1,150:2},mode:'auto',limit:0,
         motion:false,sound:false,lastCaught:7,wrong:[5],won:false,q:{a:4,b:3,op:'+',choices:[5,7,6,8]}};
+    if (version===9) prior.skill={'+':23,'−':13,'×':9,'÷':-2};
     await page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[saveKey,prior]);
     legacy=false;
     await page.evaluate(async()=>{
@@ -84,7 +87,9 @@ async function run() {
     const save = await page.evaluate(()=>JSON.parse(localStorage.getItem('polishcube.pokemon-maths.v1')));
     assert.deepEqual(save.score,{25:4,6:3,7:3,27:2,129:1,150:2});
     assert.equal(save.version,2);
+    if (version===9) assert.deepEqual(save.skill,prior.skill);
     if(!prePark) {
+      assert.deepEqual(save.encounterOps,{25:'+',7:'−',129:'+',150:'÷'});
       assert.deepEqual(save.q,prior.q);
       assert.deepEqual(save.wrong,prior.wrong);
       assert.equal(save.lastCaught,7);

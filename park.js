@@ -1,4 +1,4 @@
-import {profiles, species, isCaught, level, total, hearts} from './game.js';
+import {profiles, species, isCaught, level, total, hearts, practiceSign} from './game.js';
 import {paint} from './sprites.js';
 
 export const homeNames = {meadow:'Meadow', pond:'Pond', oasis:'Oasis', ridge:'Ridge'};
@@ -170,7 +170,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     selected=el;
     el.classList.add('selected');
     card.innerHTML=`<canvas></canvas>
-      <div><strong>${species[id]}</strong><small>Level ${level(state,id)} · ${profiles[id].op} · ${hearts(id)} hearts</small></div>
+      <div><strong>${species[id]}</strong><small>Level ${level(state,id)} · ${practiceSign(state,id) || (state.mode==='mix'?'Mixed':'?')} · ${hearts(id)} hearts</small></div>
       <button class="key go" id="train">Train</button>
       <button class="dismiss" aria-label="Dismiss details">${icon('close')}</button>`;
     card.hidden=false;

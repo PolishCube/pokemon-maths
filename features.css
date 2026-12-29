@@ -35,6 +35,7 @@ nav .pixel{width:1.35em;height:1.35em}
 .operator-badge[data-op="−"]{background:#ffdd68}
 .operator-badge[data-op="×"]{background:#74efc8}
 .operator-badge[data-op="÷"]{background:#ffa6a6}
+.operator-badge[data-op="?"]{background:#dcd5ff;color:#50378e}
 @media(max-width:400px){
   .tile small{font-size:12px;gap:3px}
   #modes button:nth-child(-n+2){font-size:14px}

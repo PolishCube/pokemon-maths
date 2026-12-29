@@ -1,6 +1,6 @@
 import {start, restore, tryAnswer, question, another, choose, nextWild, nextIn, species, dexNumber,
   storageKey, isCaught, caughtCount, areas, areaOf, limits, hearts, answer, total, profiles,
-  challenge, level, partial, isRevealed, operators} from './game.js';
+  challenge, level, partial, isRevealed, operators, practiceSign} from './game.js';
 import {groupHint} from './hints.js';
 import {openPark, homeNames} from './park.js';
 import {paint, ready} from './sprites.js';
@@ -259,9 +259,10 @@ function dex(filter='',scroll=0) {
       el.className = 'tile'+(caught?' caught':'')+(state.id === id?' active':'');
       el.dataset.id = id;
       const suffix = caught?'Lv. '+level(state,id):partial(state,id)+'/'+hearts(id);
-      const task = profiles[id];
-      el.innerHTML = `<small><span class="operator-badge" data-op="${task.op}">${task.op}</span>${dexNumber(id)} · ${suffix}</small><canvas></canvas>${species[id]}`;
-      el.setAttribute('aria-label',species[id]+', '+operations[task.op]+(caught?', caught, level '+level(state,id):', '+partial(state,id)+' of '+hearts(id)+' hearts'));
+      const sign = practiceSign(state,id) || (state.mode==='mix'?'↻':'?');
+      const task = operations[sign] || (state.mode==='mix'?'Mixed questions':'Sign revealed when you start');
+      el.innerHTML = `<small><span class="operator-badge" data-op="${sign}">${sign}</span>${dexNumber(id)} · ${suffix}</small><canvas></canvas>${species[id]}`;
+      el.setAttribute('aria-label',species[id]+', '+task+(caught?', caught, level '+level(state,id):', '+partial(state,id)+' of '+hearts(id)+' hearts'));
       paint(el.querySelector('canvas'),id);
       el.onclick = ()=>info(id,$('find').value,content.scrollTop);
       grid.append(el);
@@ -275,17 +276,21 @@ function dex(filter='',scroll=0) {
 }
 function practiceText(id) {
   if (state.mode==='mix') return state.limit ? 'Mixed questions up to '+state.limit : 'Mixed questions';
-  const {op,limit} = challenge(state,id);
-  return op+' '+operations[op]+(state.limit?' up to ':' usually up to ')+limit;
+  const plan = challenge(state,id);
+  if (!plan) return 'Mystery sign'+(state.limit?' · Numbers up to '+state.limit:'');
+  return plan.op+' '+operations[plan.op]+(state.limit?' up to ':' usually up to ')+plan.limit;
 }
 function info(id,filter='',scroll=0) {
   const caught = isCaught(state,id);
   const p = profiles[id];
+  const mystery = state.mode==='auto' && !practiceSign(state,id);
+  const tip = mystery ? 'Start to reveal the sign. It stays until you fill the hearts.' :
+    state.limit ? '' : 'Auto mixes easier and harder questions.';
   show('info',species[id],`<div class="centre">
     <div class="portrait ${caught?'caught':''}"><canvas id="preview"></canvas><strong>${dexNumber(id)} · ${areaOf(id).name}</strong>
     <div>${caught?'Level '+level(state,id):'Wild'} · ${partial(state,id)}/${hearts(id)} hearts ${caught?'to level up':'to catch'}</div></div>
     <strong>${practiceText(id)}</strong><br>
-    ${state.limit?'':'<div class="subtle">Auto mixes easier and harder questions.</div>'}
+    ${tip?'<div class="subtle">'+tip+'</div>':''}
     <button id="pick" class="key go">${caught?'Train':'Find'} ${species[id]}${icon('next')}</button><br>
     ${caught?'<button class="link" id="visit">Visit in the '+homeNames[p.home]+'</button><br>':''}
     <button class="link" id="return">Back to Pokédex</button></div>`);
@@ -393,7 +398,8 @@ function help() {
   show('help','How to play',`<p>Tap the right answer to earn a heart. Each Pokémon needs two or three hearts.</p>
     <p>You get one retry. Miss again and you’ll see the answer. Tap <b>Next question</b> to keep playing. You keep your hearts.</p>
     <p>Use the speaker to hear the question or <b>Hint</b> to count, make groups or share dots.</p>
-    <p>With <b>By Pokémon</b>, each Pokémon has its own maths sign. You can also practise one sign or mix all four.</p>
+    <p>With <b>By Pokémon</b>, a <b>?</b> hides the sign until you start. Stronger Pokémon are more likely to give you × or ÷. The sign stays until you fill the hearts, even if you leave and come back.</p>
+    <p>Training for another level gives you a fresh draw. You can also choose one sign or mix all four in <b>Settings</b>.</p>
     <p><b>Auto</b> mixes easier and harder questions for each sign. The mix changes as you play to help you get about 4 out of 5 right overall. It works for wild Pokémon and ones you pick. You can set your own number limit in <b>Settings</b>.</p>
     <p>Explore the <b>Map</b> or find a Pokémon in the <b>Pokédex</b>. Visit your catches in the <b>Park</b>. Tap a Pokémon there to train it.</p>
     <p><b>On iPhone</b>, open in Safari and use Share → Add to Home Screen. Turn on Open as Web App if shown. Open the app online until Settings says it’s ready offline.</p>

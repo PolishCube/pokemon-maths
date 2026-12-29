@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {species, areas, areaOf, total, answer, question, start, choose, tryAnswer, restore, nextWild, nextIn,
-  caughtCount, limits, modes, operators, profiles, partial, hearts, level, another, isRevealed, challenge} from '../game.js';
+  caughtCount, limits, modes, operators, profiles, partial, hearts, level, another, isRevealed, challenge, practiceSign} from '../game.js';
 
 test('The routes include all 151 entries exactly once',()=>{
   const ids = areas.flatMap(a=>a.route).sort((a,b)=>a-b);
@@ -33,32 +33,30 @@ function checkAuto(q,possible=[5,10,20,50,100]) {
   if (q.limit===100 && q.op==='+') assert.ok(q.a%10+q.b%10>=10);
   if (q.limit===100 && q.op==='−') assert.ok(q.b%10>q.a%10);
 }
-test('All species start at the player’s range and keep their sign, hearts and fixed practice decks',()=>{
-  const all = new Set();
+test('All species start at the player’s range and keep the drawn sign on fixed practice decks',()=>{
   for(let id=1;id<=total;id++){
     const p=profiles[id],s=start();
     choose(s,id);
     assert.equal(p.name,species[id]);
     assert.ok(['meadow','pond','oasis','ridge'].includes(p.home));
-    assert.ok(ops.includes(p.op));
+    const op=practiceSign(s,id);
+    assert.ok(ops.includes(op));
     assert.equal(p.hearts,p.tier>2?3:2);
     assert.equal(p.limit,[10,20,50,100][p.tier-1]);
-    all.add(p.op);
-    assert.equal(s.q.op,p.op);
+    assert.equal(s.q.op,op);
     assert.equal(challenge(s).limit,10);
     checkAuto(s.q,[5,10,20]);
     s.limit=p.limit;
     for(let i=0;i<25;i++){
       another(s);
       check(s.q,p.limit);
-      assert.equal(s.q.op,p.op);
+      assert.equal(s.q.op,op);
       const high = Math.max(s.q.a,s.q.b,answer(s.q));
       assert.ok(high>[0,10,20,50][p.tier-1]);
-      if(p.tier===4 && p.op==='+')assert.ok(s.q.a%10+s.q.b%10>=10);
-      if(p.tier===4 && p.op==='−')assert.ok(s.q.b%10>s.q.a%10);
+      if(p.tier===4 && op==='+')assert.ok(s.q.a%10+s.q.b%10>=10);
+      if(p.tier===4 && op==='−')assert.ok(s.q.b%10>s.q.a%10);
     }
   }
-  assert.deepEqual(all,new Set(ops));
   for (const chain of [[1,2,3],[4,5,6],[7,8,9],[25,26],[129,130],[147,148,149]]) {
     assert.equal(hearts(chain[0]),2);
     assert.equal(hearts(chain.at(-1)),3);
@@ -71,7 +69,7 @@ for (const mode of modes) for(const limit of limits) {
       const s={...start(),mode,limit,id,q:null};
       for(let i=0;i<75;i++){
         const q=question(s);
-        const expected = mode==='auto'?profiles[id].op:mode==='mix'?ops[i%4]:operators[mode];
+        const expected = mode==='auto'?s.encounterOps[id]:mode==='mix'?ops[i%4]:operators[mode];
         assert.equal(q.op,expected);
         if (limit) check(q,limit);
         else checkAuto(q,[5,10,20]);
@@ -81,6 +79,75 @@ for (const mode of modes) for(const limit of limits) {
     }
   });
 }
+
+test('Each tier can draw all four signs, with increasing chances of multiplication and division',t=>{
+  let roll;
+  t.mock.method(Math,'random',()=>roll);
+  const observed=[];
+  for (const id of [1,2,26,150]) {
+    const counts=[0,0,0,0];
+    for(let i=0;i<100;i++) {
+      roll=(i+0.5)/100;
+      const s=start();
+      choose(s,id);
+      counts[ops.indexOf(s.q.op)]++;
+    }
+    observed.push(counts);
+  }
+  assert.deepEqual(observed,[[55,30,10,5],[35,35,20,10],[20,25,35,20],[10,15,40,35]]);
+});
+test('An encounter keeps its sign across misses, detours, practice changes and reloads until all hearts are filled',t=>{
+  let roll=0.99;
+  t.mock.method(Math,'random',()=>roll);
+  let s=start();
+  assert.equal(challenge(s,150),null);
+  nextWild(s);
+  assert.deepEqual(s.encounterOps,{25:'+'});
+  choose(s,150);
+  assert.equal(s.q.op,'÷');
+  roll=0;
+  choose(s,1);
+  assert.equal(s.q.op,'+');
+  s=reload(s);
+  choose(s,150);
+  assert.equal(s.q.op,'÷');
+  miss(s);
+  s=reload(s);
+  assert.equal(miss(s),'missed');
+  another(s);
+  assert.equal(s.q.op,'÷');
+  assert.equal(correct(s),'correct');
+  s.mode='sub';
+  s.q=question(s,null);
+  assert.equal(s.q.op,'−');
+  s=reload(s);
+  s.mode='auto';
+  s.q=question(s,null);
+  assert.equal(s.q.op,'÷');
+  assert.equal(correct(s),'correct');
+  assert.equal(correct(s),'caught');
+  assert.equal(challenge(reload(s),150),null);
+  choose(s,150);
+  assert.equal(s.q.op,'+');
+  correct(s);
+  correct(s);
+  assert.equal(correct(s),'trained');
+  assert.equal(practiceSign(s,150),undefined);
+});
+test('Struggling with the easiest division reduces future draws without changing a locked sign',t=>{
+  let roll=0.75;
+  t.mock.method(Math,'random',()=>roll);
+  const s=start();
+  choose(s,150);
+  assert.equal(s.q.op,'÷');
+  for(let i=0;i<3;i++) play(s,false);
+  assert.equal(s.q.op,'÷');
+  choose(s,151);
+  assert.equal(s.q.op,'×');
+  roll=0.99;
+  choose(s,3);
+  assert.equal(s.q.op,'÷');
+});
 
 function play(s,solved,wild=false) {
   if (solved) {
@@ -104,6 +171,7 @@ test('At fixed ability, both wild and chosen Pokémon draw a range of difficulti
       checkAuto(q);
       tally[q.limit]=(tally[q.limit]||0)+1;
     }
+    roll=0.5;
     return tally;
   }
   for (const id of [nextWild(start()),150]) {
@@ -134,9 +202,10 @@ test('The whole mix averages close to 80% for a player who solves numbers throug
   }
 });
 test('Four wins and one loss balance, sustained wins and misses move each sign up and down',()=>{
-  for (const id of [25,7,4,150]) {
+  for (const mode of Object.keys(operators)) {
     const s=start();
-    choose(s,id);
+    s.mode=mode;
+    s.q=question(s,null);
     for (let i=0;i<5;i++) {
       for (const solved of [true,true,true,true,false]) play(s,solved);
       assert.deepEqual(s.skill,start().skill);
@@ -156,13 +225,13 @@ test('Four wins and one loss balance, sustained wins and misses move each sign u
 });
 test('Wild encounters favour matching tiers, stay random and adapt even the last uncaught species',t=>{
   const s=start();
-  const area={route:[1,10,143]}; // Two tier 1 additions and one tier 4 addition.
+  const area={route:[1,10,143]}; // Two tier 1 Pokémon and one tier 4 Pokémon.
   let draw=0;
   t.mock.method(Math,'random',()=>draw);
   assert.equal(nextIn(s,area),1);
   draw=0.6;
   assert.equal(nextIn(s,area),10);
-  for (let i=0;i<30;i++) play(s,true);
+  for (const op of ops) s.skill[op]=40;
   assert.equal(nextIn(s,area),143);
   const beginner=start();
   beginner.score={1:2,10:2};
@@ -172,13 +241,16 @@ test('Wild encounters favour matching tiers, stay random and adapt even the last
   beginner.score[143]=3;
   assert.notEqual(nextIn(beginner,area),143);
 });
-test('Picking a Pokémon shares progress with other species and Mixed uses the sign actually asked',()=>{
+test('Picking a Pokémon shares progress with other species and Mixed uses the sign actually asked',t=>{
+  let roll=0;
+  t.mock.method(Math,'random',()=>roll);
   let s=start();
   for (let i=0;i<6;i++) play(s,true);
   s=reload(s);
   choose(s,1);
   assert.equal(challenge(s).limit,20);
   checkAuto(s.q,[10,20,50]);
+  roll=0.99;
   choose(s,150);
   assert.equal(challenge(s).limit,10);
   play(s,false);

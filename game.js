@@ -22,6 +22,13 @@ const maxSkill = bands.length*pointsPerBand;
 const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
 export const operators = {add:'+',sub:'−',mul:'×',div:'÷'};
 const ops = Object.values(operators);
+// Relative chances of +, −, × and ÷ for each strength tier.
+const tierWeights = [
+  [55,30,10, 5],
+  [35,35,20,10],
+  [20,25,35,20],
+  [10,15,40,35]
+];
 export const modes = ['auto', 'mix', ...Object.keys(operators)];
 export const storageKey = 'polishcube.pokemon-maths.v1';
 export const maxWrong = 2;
@@ -57,9 +64,29 @@ function recordResult(state,solved) {
   state.skill[op] = clamp(state.skill[op]+(solved ? 1 : -4),minSkill,maxSkill);
 }
 
+function weightedPick(items,weights) {
+  let draw = Math.random()*weights.reduce((sum,w)=>sum+w,0);
+  for (let i=0; i<items.length; i++) {
+    draw-=weights[i];
+    if (draw<0) return items[i];
+  }
+  return items.at(-1);
+}
+
+function operationWeights(state,id) {
+  const base = tierWeights[profiles[id].tier-1];
+  // Give a player struggling at the easiest range fewer new rounds of that
+  // sign. An existing encounter keeps its sign, even if performance changes.
+  return base.map((weight,i)=>state.skill[ops[i]]<0 ? weight/3 : weight);
+}
+
+export function practiceSign(state,id) {
+  return state.mode==='auto' ? state.encounterOps[id] : operators[state.mode];
+}
+
 function operation(state,id,previous) {
   if (state.mode==='mix') return ops[(ops.indexOf(previous?.op)+1)%ops.length];
-  return operators[state.mode] || profiles[id].op;
+  return practiceSign(state,id);
 }
 // A uniform draw one band either side of the centre, rounded to a deck,
 // gives 25% easier, 50% typical, 25% harder at a whole band. Each point
@@ -73,6 +100,7 @@ function autoBand(state,op,roll) {
 // The Pokédex and settings preview the median without drawing a question.
 export function challenge(state,id = state.id,previous = state.q,roll = 0.5) {
   const op = operation(state,id,previous);
+  if (!op) return null; // Unseen in By Pokémon mode.
   if (!state.limit) return {op,...bands[autoBand(state,op,roll)]};
   // Keep the existing practice decks when the player sets a number limit.
   const limit = state.limit;
@@ -114,6 +142,11 @@ function facts({limit,floor},op) {
 }
 
 export function question(state, previous = state.q) {
+  // Only the first playable question draws a sign. Browsing, detours and
+  // changes to practice settings must never reroll an unfinished encounter.
+  if (state.mode==='auto' && !state.encounterOps[state.id]) {
+    state.encounterOps[state.id]=weightedPick(ops,operationWeights(state,state.id));
+  }
   const plan = challenge(state,state.id,previous,Math.random());
   const {op} = plan;
   const deck = facts(plan,op);
@@ -134,7 +167,7 @@ export function question(state, previous = state.q) {
 export function start() {
   return {
     version:2, id:25, score:{}, lastCaught:null, mode:'auto', limit:0, sound:true, motion:true,
-    skill:Object.fromEntries(ops.map(op=>[op,pointsPerBand])),
+    skill:Object.fromEntries(ops.map(op=>[op,pointsPerBand])), encounterOps:{25:'+'},
     q:{a:4,b:3,op:'+',limit:10,choices:[6,8,7,5]}, wrong:[], won:false
   };
 }
@@ -157,13 +190,19 @@ export function restore(raw) {
   try {saved=JSON.parse(raw);} catch {return state;}
   if (!saved || !areaOf(saved.id)) return state;
   const legacy = saved.version!==2;
+  state.encounterOps={};
   for (let id=1; id<=total; id++) {
+    const op=saved.encounterOps?.[id];
+    if (!legacy && ops.includes(op)) state.encounterOps[id]=op;
     const n=saved.score?.[id];
     if (!Number.isSafeInteger(n)||n<=0) continue;
     // Old saves spent three points per level. Keep every completed level
     // and unfinished progress without silently awarding new Pokémon.
     const goal = hearts(id);
     state.score[id] = legacy ? Math.floor(n/3)*goal + Math.min(n%3,goal-1) : n;
+    if (!legacy && !saved.encounterOps && partial(state,id)) {
+      state.encounterOps[id]=profiles[id].legacyOp;
+    }
   }
   state.id=saved.id;
   state.lastCaught = areaOf(saved.lastCaught) && isCaught(state,saved.lastCaught) ? saved.lastCaught : null;
@@ -177,11 +216,15 @@ export function restore(raw) {
   }
   if (!legacy && validQuestion(saved.q,state)) {
     state.q=saved.q;
+    if (state.mode==='auto') state.encounterOps[state.id]=state.q.op;
     const wrong = Array.isArray(saved.wrong) ? saved.wrong : [];
     state.wrong=[...new Set(wrong.filter(n=>n!==answer(state.q)&&state.q.choices.includes(n)))].slice(0,maxWrong);
   } else state.q=question(state,null);
   state.won=saved.won===true && isCaught(state,state.id) && !partial(state,state.id);
-  if (state.won) state.wrong=[];
+  if (state.won) {
+    state.wrong=[];
+    delete state.encounterOps[state.id];
+  }
   return state;
 }
 
@@ -207,6 +250,7 @@ export function tryAnswer(state,value) {
     another(state);
     return 'correct';
   }
+  delete state.encounterOps[state.id];
   if (score===hearts(state.id)) {
     state.lastCaught=state.id;
     return 'caught';
@@ -231,15 +275,16 @@ export function nextIn(state, area) {
   const weights = pool.map(id=>{
     if (state.limit) return 1;
     const op = operation(state,id,state.q);
-    const tier = clamp(state.skill[op]/pointsPerBand,1,bands.length-1);
-    return 4 ** -Math.abs(profiles[id].tier-tier);
+    const match = sign=>{
+      const tier = clamp(state.skill[sign]/pointsPerBand,1,bands.length-1);
+      return 4 ** -Math.abs(profiles[id].tier-tier);
+    };
+    if (op) return match(op);
+    // Average the possible signs without assigning one to every candidate.
+    const odds = operationWeights(state,id);
+    return ops.reduce((sum,sign,i)=>sum+odds[i]*match(sign),0)/odds.reduce((sum,w)=>sum+w,0);
   });
-  let draw = Math.random()*weights.reduce((sum,w)=>sum+w,0);
-  for (let i=0; i<pool.length; i++) {
-    draw-=weights[i];
-    if (draw<0) return pool[i];
-  }
-  return pool.at(-1);
+  return weightedPick(pool,weights);
 }
 
 export function nextWild(state) {

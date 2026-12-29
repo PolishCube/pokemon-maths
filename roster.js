@@ -1,4 +1,4 @@
-// Each entry gives the species, strength tier, signature operation and home.
+// The old fixed sign is only used to resume unfinished rounds from older saves.
 // These are difficulty ratings for this game, not official battle stats.
 const roster = [
   null,
@@ -156,8 +156,8 @@ const roster = [
 ];
 export const profiles = roster.map(row => {
   if (!row) return null;
-  const [name, tier, op, home, flies = false] = row;
-  return {name, tier, op, home, flies, hearts:tier >= 3 ? 3 : 2, limit:[10,20,50,100][tier-1]};
+  const [name, tier, legacyOp, home, flies = false] = row;
+  return {name, tier, legacyOp, home, flies, hearts:tier >= 3 ? 3 : 2, limit:[10,20,50,100][tier-1]};
 });
 export const species = profiles.map(profile => profile?.name ?? '—');
 export const total = species.length - 1;

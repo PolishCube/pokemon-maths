@@ -70,8 +70,16 @@ async function run(base) {
     await tap('#closer');await pic('zoom');
     await tap('#further');
     await size(1440,900);await pic('wide');
-    await tap('[data-pet="150"]');await tap('#train');
+    await tap('[data-pet="150"]');
+    assert.match(await get('#visitCard').innerText(),/\?/);
+    await tap('#train');
     assert.equal(await get('#name').textContent(),'Mewtwo');
+    const sign = await get('#sum .op').textContent();
+    await tap('#park');await tap('[data-pet="150"]');
+    assert.ok((await get('#visitCard').innerText()).includes(sign));
+    await tap('#train');
+    assert.equal(await get('#sum .op').textContent(),sign);
+    await tap('#settings');await tap('[data-mode="div"]');await tap('#done');
     assert.equal(await get('#sum .op').textContent(),'÷');
     await size(390,844);await pic('divide');
     await tap('#hint');await pic('divide-hint');
