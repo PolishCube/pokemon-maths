@@ -1,18 +1,19 @@
 // Exercise a real previous service worker in a disposable browser.
-// Use --v2 through --v7 or --v9 through --v13 for older installations.
+// Use --v2 through --v7 or --v9 through --v14 for older installations.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const server = require('../tools/serve.cjs')();
 const handler = server.listeners('request')[0];
 const original = new Map();
-const version=[2,3,4,5,6,7,9,10,11,12,13].find(n=>process.argv.includes('--v'+n))??14;
+const version=[2,3,4,5,6,7,9,10,11,12,13,14].find(n=>process.argv.includes('--v'+n))??15;
 const prePark=version===2;
-const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88',7:'f9436e1',9:'3aa8de6',10:'0754373',11:'43ccb63',12:'547d3c9',13:'494a5ac',14:'267d97d'}[version];
+const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88',7:'f9436e1',9:'3aa8de6',10:'0754373',11:'43ccb63',12:'547d3c9',13:'494a5ac',14:'267d97d',15:'6a65376'}[version];
 const files=['index.html','style.css','app.js','game.js','manifest.webmanifest','sprites.js','sw.js'];
 if (!prePark) files.push('roster.js','features.css','park.js','art/park.webp');
 if (version>=12) files.push('park-life.js','art/park-details.svg');
 if (version>=13) files.push('park-wings.js');
+if (version>=15) files.push('park-terrain.js','park-trees.js');
 for (const file of files) {
   original.set(file, execFileSync('git',['show',revision+':'+file],{maxBuffer:8*1024*1024}));
 }
@@ -70,6 +71,7 @@ async function run() {
     }
     await page.tap('#park');
     assert.equal(await page.locator('.resident').count(),4);
+    assert.equal(await page.locator('#terrain > .seaweed').count(),5);
     assert.equal(await page.locator('#habitats button').count(),4);
     assert.equal(await page.evaluate(async()=>{
       const img=new Image();

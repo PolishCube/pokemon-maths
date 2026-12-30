@@ -2,7 +2,7 @@ import {species, isCaught, level, total, hearts, practiceSign} from './game.js';
 import {paint} from './sprites.js';
 import {wings} from './park-wings.js';
 import {depth,frontLimit,plantTrees} from './park-trees.js';
-import {residents, direct, advance, shadeAt} from './park-life.js';
+import {residents, direct, advance, shadeAt, seaweed} from './park-life.js';
 
 export const homeNames = {meadow:'Meadow', pond:'Pond', oasis:'Oasis', ridge:'Ridge'};
 const icons = {meadow:'park',pond:'water',oasis:'palm',ridge:'volcano'};
@@ -95,7 +95,10 @@ function pose(p,el){
     }
     el.dataset.action=p.action;
   }
-  if(p.home==='pond')el.classList.toggle('feeding',!!p.spot);
+  if(p.home==='pond'&&el.dataset.feeding!==p.spot?.bed?.name){
+    if(p.spot)el.dataset.feeding=p.spot.bed.name;
+    else delete el.dataset.feeding;
+  }
   if(p.spot?.fx){
     el.style.setProperty('--item-x',50+(p.spot.fx-p.at.x)*100/p.display+'%');
     el.style.setProperty('--item-y',(p.lane?.line||94)+(p.spot.fy-p.at.y)*100/p.display+'%');
@@ -133,6 +136,12 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   const tabs = Array.from($('habitats').children);
   const nodes = new Map();
   const refreshTrees=plantTrees(terrain,pets,width,height);
+  // These beds belong to the landscape, even if the pond is empty.
+  for(const {name,x,y} of seaweed){
+    terrain.insertAdjacentHTML('beforeend',`<svg class="seaweed" data-bed="${name}" aria-hidden="true"
+      style="left:${x/width*100}%;top:${y/height*100}%;z-index:${y}">
+      <use href="#seaweed-bed"/></svg>`);
+  }
   const hideCard = ()=>{
     if (selected){
       const el=nodes.get(selected.id);
@@ -181,7 +190,8 @@ export function openPark({state,show,icon,go,effect,moving},target) {
       el.classList.remove('inspecting');
       commanded=following=true;
       effect('tap');
-      direct(p,pets,action,!moving());
+      const leaving=direct(p,pets,action,!moving());
+      if(leaving)pose(leaving,nodes.get(leaving.id));
       pose(p,el);
       refreshTrees(selected);
       locate(focusPoint(p));
@@ -210,7 +220,6 @@ export function openPark({state,show,icon,go,effect,moving},target) {
         <svg class="wake" aria-hidden="true"><use href="#pond-wake"/></svg>
         <svg class="surface" aria-hidden="true"><use href="#pond-surface"/></svg>`);
     }
-    if(p.home==='pond')el.insertAdjacentHTML('beforeend','<svg class="meal" aria-hidden="true"><use href="#pond-meal"/></svg>');
     el.insertAdjacentHTML('beforeend','<i aria-hidden="true"></i>');
     paint(el.querySelector('canvas'),p.id);
     p.display=p.size;

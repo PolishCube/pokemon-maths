@@ -20,7 +20,8 @@ Open the installed game online once. Check **Settings** for “Ready to play off
 - Pick a destination on the **Map** or choose a particular Pokémon in the **Pokédex**. Half-finished catches keep their hearts.
 - In **Park**, tap the folded map to see the whole island, then tap a place to explore it. Swipe in any direction or jump to the **Meadow**, **Pond**, **Oasis** or **Ridge**. Zoom with **+** and **−**.
 - Pokémon take turns exploring and rest between trips. Walkers use the bridges and follow the banks and flat paths around the mountains. You can still tap a Pokémon as it passes behind a tree.
-- Tap any Pokémon and choose **Eat** to follow it to a snack. Pond Pokémon eat seaweed in the water or on the bank. Choose **Drink** in the Meadow, Oasis or Ridge, or **Shade** in the Meadow or Oasis. Tap the same activity again to send the Pokémon home. With animations off, it arrives instantly.
+- Tap any Pokémon and choose **Eat** to follow it to a snack. Pond Pokémon share five seaweed beds. Watch Slowpoke walk to the inlet, or look for Articuno and Dragonite on opposite sides of the bed by the waterfall.
+- Choose **Drink** in the Meadow, Oasis or Ridge, or **Shade** in the Meadow or Oasis. Tap the same activity again to send the Pokémon home. With animations off, it arrives instantly.
 - Look for families near each other along the river, under the oak and around the rocky headland. Each Pokémon keeps its spot as your collection grows. Tap one to check its level and train it. Choose **Visit** from a caught Pokémon’s Pokédex entry to go straight to it.
 - To clear your collection, choose **Settings → Reset progress → Reset game**. This keeps your preferences.
 - With a keyboard, use the number keys 1–4 to pick an answer by position. Press H for a hint, M for the map, D for the Pokédex, P for the park, R to read the question and Esc to close a window.

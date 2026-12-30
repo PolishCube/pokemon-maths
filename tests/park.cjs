@@ -25,6 +25,11 @@ async function run(base) {
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:45000});
     await tap('#park');await pic('empty');
     assert.equal(await get('.resident').count(),0);
+    const beds=()=>get('#terrain > .seaweed').evaluateAll(els=>els.map(el=>
+      [el.dataset.bed,el.style.left,el.style.top,el.querySelector('use').getAttribute('href')]));
+    const pondMap=await beds();
+    assert.equal(pondMap.length,5);
+    assert.ok(pondMap.every(([,x,y,art])=>x&&y&&art==='#seaweed-bed'));
     assert.equal(await get('#habitats button').count(),4);
     assert.ok(await get('.scenery .cascade').count()>0);
     await tap('#begin');
@@ -161,8 +166,10 @@ async function run(base) {
     await tap('.dismiss');
     await tap('[data-pet="79"]');
     await tap('[data-outing="eat"]');
-    assert.equal(await get('.resident.selected .meal use').getAttribute('href'),'#pond-meal');
-    assert.ok(await get('.resident.selected .meal').isVisible());
+    assert.equal(await get('.resident.selected').getAttribute('data-feeding'),'inlet');
+    assert.equal(await get('.resident.selected').getAttribute('data-action'),'eat');
+    assert.equal(await get('.resident .meal,.resident .seaweed').count(),0);
+    assert.deepEqual(await beds(),pondMap);
     await tap('#close');await size(320,568);await tap('#dex');await pic('small-dex');
     await tap('#close');await tap('#settings');await pic('small-settings');
     await tap('#close');
@@ -250,9 +257,10 @@ async function run(base) {
     await tap('#closer');await tap('#closer');
     await tap('[data-outing="eat"]');
     await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.swim .wake')).opacity)>.45);
+    assert.deepEqual(await beds(),pondMap);
     await pic('swim');
-    await get('.swim[data-action="eat"] .meal').waitFor();
-    assert.equal(await get('.swim .meal use').getAttribute('href'),'#pond-meal');
+    await get('.swim[data-action="eat"][data-feeding]').waitFor();
+    assert.deepEqual(await beds(),pondMap);
     assert.equal(await get('.swim .wake').evaluate(el=>getComputedStyle(el).opacity),'0');
     await pic('pond-food');
     await tap('[data-home="ridge"]');
@@ -263,6 +271,28 @@ async function run(base) {
     await outing('drink','ridge-drink');
     await outing('eat','ridge-food');
     await tap('#close');
+
+    for(const [id,bed,kind] of [[79,'inlet','walk'],[144,'falls','fly'],[149,'falls','walk']]){
+      await load([id],id,true);
+      await tap('#park');
+      await tap('[data-pet="'+id+'"]');
+      await tap('#closer');await tap('#closer');
+      const start=await get('.selected').evaluate(el=>el.style.translate);
+      await outing('eat','pond-'+id);
+      const diner=get('.selected.'+kind);
+      assert.equal(await diner.getAttribute('data-feeding'),bed);
+      assert.notEqual(await diner.evaluate(el=>el.style.translate),start);
+      const patch=await get('[data-bed="'+bed+'"]').boundingBox();
+      const r=await diner.boundingBox();
+      assert.ok(patch.x>=0&&patch.x+patch.width<=390&&patch.y>0);
+      assert.ok(Math.hypot(r.x+r.width/2-patch.x-patch.width/2,
+        r.y+r.height*.94-patch.y-patch.height*.76)<patch.width*1.4);
+      await tap('[data-outing="eat"]');
+      await get('.selected[data-action="idle"]').waitFor();
+      assert.equal(await diner.evaluate(el=>el.style.translate),start);
+      assert.deepEqual(await beds(),pondMap);
+      await tap('#close');
+    }
 
     await load([12,16,17,18],12,true);
     await tap('#park');
@@ -277,7 +307,7 @@ async function run(base) {
     assert.ok(await wingFrame()===still);
     await tap('#close');
     assert.deepEqual(errors,[]);
-    console.log('PASS tree depth, seaweed, resting movements, all 151 residents, swimming, wingbeats, activities, reduced motion, zoom, train, sharing and park links',base);
+    console.log('PASS fixed feeding sites, Slowpoke, Articuno and Dragonite trips, tree depth, all 151 residents, swimming, wingbeats, activities, reduced motion, zoom, train, sharing and park links',base);
   }finally{await browser.close();}
 }
 const start=base=>run(base).catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(server.listening)server.close();});

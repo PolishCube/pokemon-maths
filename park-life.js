@@ -29,19 +29,19 @@ const homes = {
     // Swimmers have a second point in open water and a waterline as a
     // percentage of the illustration. Keep low heads and fins visible.
     [7,379,314,315,334,63],[8,250,273,320,256,61],[9,318,357,272,367,62],
-    [54,201,286,263,267,63],[55,136,362],
+    [54,201,286,263,267,63],[55,100,369],
     [60,395,370,329,349,72],[61,452,375,375,366,65],[62,345,386,293,368,61],
     [72,485,247,411,258,66],[73,546,246,482,263,68],
     [79,207,389],[80,134,276],
-    [86,385,219,322,225,83],[87,437,215,382,235,76],
+    [86,385,219,336,233,83],[87,428,219,382,235,76],
     [90,534,279,583,259,76],[91,592,260,534,279,78],
-    [98,353,451],[99,519,441],
+    [98,319,448],[99,519,441],
     [116,288,335,350,317,75],[117,262,374,327,358,76],
     [118,312,278,383,292,85],[119,344,239,362,298,74],
-    [120,457,275,390,269,74],[121,417,332,360,345,73],
-    [129,285,250,348,261,71],[130,490,195,422,218,77],
+    [120,443,270,390,269,74],[121,417,332,360,345,73],
+    [129,285,250,348,261,71],[130,475,211,422,218,77],
     [131,399,269,335,281,79],[134,523,306,503,274,77],
-    [138,455,424],[139,466,330,420,349,71],[140,99,308],[141,577,439],
+    [138,463,424],[139,461,335,420,349,71],[140,90,308],[141,577,439],
     [144,224,149],[147,337,309,284,333,79],[148,389,419,427,410,82],[149,551,149]
   ],
   oasis:[
@@ -106,6 +106,23 @@ const stops={
 const places=Object.entries(stops).flatMap(([home,group])=>
   Object.entries(group).flatMap(([action,points])=>points.map(([x,y,fx,fy])=>({home,action,x,y,fx,fy}))));
 
+// The view and the route planner share these fixed kelp beds. Each pair of
+// coordinates is a place to stop, facing the fronds from land or open water.
+export const seaweed=[
+  {name:'falls',x:474,y:170,fly:[[432,160]],walk:[[516,156]],swim:[[506,191]]},
+  {name:'inlet',x:166,y:354,walk:[[136,332],[135,359]]},
+  {name:'cove',x:391,y:441,walk:[[358,451],[425,441]],swim:[[364,426],[416,415]]},
+  {name:'lilies',x:275,y:306,swim:[[244,293],[306,306]]},
+  {name:'shallows',x:466,y:292,swim:[[435,287],[497,284]]}
+];
+for(const bed of seaweed){
+  for(const access of ['walk','fly','swim']){
+    for(const [x,y] of bed[access]||[]){
+      places.push({home:'pond',action:'eat',x,y,fx:bed.x,fy:bed.y,bed,access});
+    }
+  }
+}
+
 // Dappled ground beneath the oak, grove and palms. Fade in at the edges.
 const shadows={
   meadow:[[993,200,117,48],[703,179,86,29],[1275,216,74,25]],
@@ -119,7 +136,6 @@ export function shadeAt(p) {
   }
   return cover;
 }
-
 
 // Size each sprite to the space available around its home. A new catch
 // never displaces a neighbour. Draw the foreground last for depth.
@@ -171,25 +187,26 @@ function settle(p){
   p.quiet=1.6+Math.random()*2.4;
 }
 
+function pathTo(p,target){
+  if(p.kind==='fly')return [target];
+  return route(p.lane?'water':p.home,p.at,target);
+}
+
 function walkTo(p,end,instant=false){
   p.velocity=0;
   p.elapsed=0;
   const target={x:end.x,y:end.y};
-  if(!p.lane){
-    p.path=p.kind==='fly'?[target]:route(p.home,p.at,target);
-    if(!p.path){
-      p.spot=null;
-      settle(p);
-      return;
-    }
+  p.path=pathTo(p,target);
+  if(!p.path){
+    p.spot=null;
+    settle(p);
+    return;
   }
   if(!instant&&distance(p.at,end)>1){
     p.action='move';
     if(p.lane){
-      p.from=p.at;
-      p.to=target;
-      p.length=distance(p.from,p.to);
-      p.face=Math.sign(end.x-p.at.x)||p.face;
+      p.course=swimCourse(p);
+      p.face=p.course[0].face;
       p.wake=0;
     }
   }else{
@@ -200,22 +217,13 @@ function walkTo(p,end,instant=false){
 
 // Allow room for the food beside a large visitor's feet.
 function beside(p,s){
-  if(!s.fx||p.home==='pond')return s;
+  if(!s.fx||s.bed&&(p.lane||s.fy>=s.y))return s;
   const space=Math.max(Math.abs(s.x-s.fx),p.size*.51);
   const at={x:s.fx+Math.sign(s.x-s.fx)*space,y:s.y};
+  // A wide body on the near bank can hide the whole bed. Leave room for
+  // the leaves while keeping a real walk and a clear stretch of bank.
+  if(s.bed&&(distance(p,at)<28||!clear(p.home,s,at)))return s;
   return p.kind==='fly'||canStand(p.home,at)?at:s;
-}
-
-// Float seaweed in the resident's own stretch of water. Shore
-// dwellers get a serving beside them without having to cross the lake.
-function pondPicnic(p){
-  if(!p.lane){
-    const x=p.x+p.face*p.travel;
-    return {action:'eat',x,y:p.y,fx:x+p.face*p.size*.44,fy:p.y-3};
-  }
-  const reach=Math.min(.55,p.size*.4/p.travel);
-  const {x:fx,y:fy}=p.lane;
-  return {action:'eat',fx,fy,x:fx+(p.x-fx)*reach,y:fy+(p.y-fy)*reach};
 }
 
 // Prefer nearby, vacant stops. A busy park can have several outings at
@@ -224,12 +232,19 @@ function findStop(p,pets,action,manual){
   let best, cost=Infinity;
   const others=pets.filter(q=>q!==p&&q.home===p.home);
   if(!manual&&others.filter(q=>q.spot).length>=2)return;
-  if(p.home==='pond')return pondPicnic(p);
   for(const s of places){
     if(s.home!==p.home||s.action!==action)continue;
+    if(s.access&&s.access!==p.kind)continue;
     const at=beside(p,s);
     let score=distance(p.at,at);
-    if(p.kind!=='fly'){
+    if(s.bed){
+      // An apparently close patch can be on the opposite side of an island.
+      const path=pathTo(p,at);
+      if(!path)continue;
+      score=path.reduce((d,q,i)=>d+distance(i?path[i-1]:p.at,q),0);
+      if(p.lane&&distance(p,at)<28)score+=55;
+      if(others.some(q=>q.spot?.bed===s.bed))score+=250;
+    }else if(p.kind!=='fly'){
       if(!canStand(p.home,at))continue;
       if(!clear(p.home,p.at,at))score+=80;
     }
@@ -249,29 +264,57 @@ function findStop(p,pets,action,manual){
 export function direct(p,pets,action,instant=false){
   if(action&&!p.activities.includes(action))return;
   p.spot=action?findStop(p,pets,action,true):null;
+  // If a bank has only one reachable approach, give a requested visitor
+  // priority over a previous diner. Never stack two residents at that spot.
+  const diner=p.spot?.bed&&pets.find(q=>q!==p&&q.spot===p.spot);
+  if(diner){
+    diner.spot=null;
+    walkTo(diner,diner,instant);
+  }
   walkTo(p,p.spot?beside(p,p.spot):p,instant);
+  return diner;
 }
 
-// A slow push, glide and coast along a shallow arc. Bow the return swim
-// the other way. The wake follows the tangent and dies away at a stop.
+// Use one push and coast for the entire outing, even around a rock.
+// Straighten a leg if its curved path would touch the shore.
+function swimCourse(p){
+  let start=0;
+  return p.path.map((to,i)=>{
+    const from=i?p.path[i-1]:p.at;
+    const length=distance(from,to);
+    const face=Math.sign(to.x-from.x)||p.face;
+    const bow=length*.21*face;
+    const control={x:(from.x+to.x)/2,y:(from.y+to.y)/2+bow};
+    const bend=clear('water',from,control)&&clear('water',control,to)?bow:0;
+    const leg={from,to,start,length,bend,face};
+    start+=length;
+    return leg;
+  });
+}
+
 function swim(p,dt){
   p.elapsed+=dt;
-  const t=Math.min(1,p.elapsed/(1.3+p.length/32));
-  const along=t*t*(3-2*t);
-  const bend=Math.sin(Math.PI*along)*p.length*.105*p.face;
-  const x=p.from.x+(p.to.x-p.from.x)*along;
-  const y=p.from.y+(p.to.y-p.from.y)*along+bend;
+  const last=p.course.at(-1);
+  const total=last.start+last.length;
+  const t=Math.min(1,p.elapsed/(1.3+total/32));
+  const travelled=t*t*(3-2*t)*total;
+  const leg=p.course.find(l=>travelled<l.start+l.length)||last;
+  const {from,to,start,length,bend,face}=leg;
+  const along=(travelled-start)/length;
+  const x=from.x+(to.x-from.x)*along;
+  const y=from.y+(to.y-from.y)*along+2*along*(1-along)*bend;
+  p.face=face;
   p.angle=Math.atan2(y-p.at.y,Math.abs(x-p.at.x))*180/Math.PI;
   p.wake=4*t*(1-t);
   p.at={x,y};
   if(t===1){
-    p.at={x:p.to.x,y:p.to.y};
+    p.at={x:to.x,y:to.y};
     settle(p);
   }
 }
 
 function wander(p,pets){
-  if(p.spot||p.lane&&p.at.x!==p.x){
+  if(p.spot||p.lane&&(p.at.x!==p.x||p.at.y!==p.y)){
     p.spot=null;
     walkTo(p,p);
     return;

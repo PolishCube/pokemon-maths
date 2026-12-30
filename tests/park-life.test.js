@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advance,direct,residents,shadeAt} from '../park-life.js';
+import {advance,direct,residents,seaweed,shadeAt} from '../park-life.js';
 import {canStand,clear,route} from '../park-terrain.js';
 import {hearts, total} from '../game.js';
 
@@ -120,7 +120,8 @@ test('A full park shares stops, keeps stable homes and leaves the save alone',()
     for(const p of changed){
       assert.ok(p.at.x>0&&p.at.x<1536&&p.at.y>0&&p.at.y<1024);
       if(p.kind==='walk')assert.ok(canStand(p.home,p.at));
-      if(p.home==='pond')assert.ok(Math.abs(p.at.x-p.x)<=p.travel+.01);
+      if(p.lane)assert.ok(canStand('water',p.at));
+      if(p.home==='pond'&&p.action==='idle')assert.ok(Math.abs(p.at.x-p.x)<=p.travel+.01);
     }
   }
   assert.equal(seen.size,4);
@@ -150,7 +151,76 @@ test('A 37-resident park takes turns, rests between outings and responds to dire
   assert.equal(p.spot.action,'drink');
 });
 
-test('Paddlers follow open-water lanes, coast to a stop, and can be fed mid-swim',()=>{
+test('Every pond resident travels to shared seaweed and back, alone and in a full park',()=>{
+  const full=residents(complete);
+  const pond=full.filter(p=>p.home==='pond');
+  const original=structuredClone(seaweed);
+  const visited=new Set();
+  assert.equal(pond.length,36);
+  for(const resident of pond){
+    for(const pets of [full,residents(stateFor([resident.id]))]){
+      const p=pets.find(q=>q.id===resident.id);
+      for(const action of ['eat',null]){
+        direct(p,pets,action);
+        assert.equal(p.action,'move','Trip for '+p.id);
+        for(let i=0;i<300&&p.action==='move';i++){
+          const previous={...p.at};
+          advance([p],.05,p,true);
+          if(p.kind==='fly')continue;
+          const area=p.lane?'water':'pond';
+          assert.ok(canStand(area,p.at)&&clear(area,previous,p.at),'Path for '+p.id);
+        }
+        assert.equal(p.action,action||'idle','Arrival for '+p.id);
+        if(!action)continue;
+        const {bed,fx,fy,access}=p.spot;
+        assert.ok(seaweed.includes(bed));
+        assert.deepEqual([fx,fy],[bed.x,bed.y]);
+        assert.equal(access,p.kind);
+        assert.equal(Math.sign(fx-p.at.x),p.face);
+        assert.ok(Math.hypot(p.at.x-p.x,p.at.y-p.y)>20,'Walk or swim for '+p.id);
+        assert.ok(Math.hypot(p.at.x-fx,p.at.y-fy)<55);
+        visited.add(bed);
+      }
+      assert.deepEqual(p.at,home(p));
+      direct(p,pets,'eat',true);
+      assert.equal(p.action,'eat');
+      direct(p,pets,null,true);
+      assert.deepEqual(p.at,home(p));
+    }
+  }
+  assert.equal(visited.size,seaweed.length);
+  assert.deepEqual(seaweed,original);
+});
+
+test('Articuno and Dragonite can share the falls while Slowpoke walks along the bank',()=>{
+  const pets=residents(stateFor([79,144,149]));
+  const [bird,dragon,slowpoke]=[144,149,79].map(id=>pets.find(p=>p.id===id));
+  for(const p of pets)direct(p,pets,'eat');
+  for(let i=0;i<100&&pets.some(p=>p.action==='move');i++)advance(pets,.05);
+  assert.ok(pets.every(p=>p.action==='eat'));
+  assert.deepEqual([bird.kind,dragon.kind,slowpoke.kind],['fly','walk','walk']);
+  assert.equal(bird.spot.bed.name,'falls');
+  assert.equal(bird.spot.bed,dragon.spot.bed);
+  assert.ok(bird.at.x<bird.spot.fx&&dragon.at.x>dragon.spot.fx);
+  assert.equal(slowpoke.spot.bed.name,'inlet');
+  assert.ok(slowpoke.at.x+slowpoke.size*.5<=slowpoke.spot.fx);
+});
+
+test('Two shore residents take turns at the same approach',()=>{
+  const pets=residents(stateFor([99,141]));
+  const [first,second]=pets;
+  direct(first,pets,'eat',true);
+  const seat=first.spot;
+  direct(second,pets,'eat');
+  assert.equal(first.spot,null);
+  assert.equal(first.action,'move');
+  assert.equal(second.spot,seat);
+  for(let i=0;i<100&&pets.some(p=>p.action==='move');i++)advance(pets,.05);
+  assert.deepEqual(first.at,home(first));
+  assert.equal(second.action,'eat');
+});
+
+test('Paddlers leave their open-water lanes for a fixed bed when fed mid-swim',()=>{
   for(const {id} of residents(complete).filter(p=>p.lane)){
     const pets=residents(stateFor([id])), [p]=pets;
     p.wait=0;
@@ -162,11 +232,14 @@ test('Paddlers follow open-water lanes, coast to a stop, and can be fed mid-swim
     const at={...p.at};
     direct(p,pets,'eat');
     assert.deepEqual(p.at,at);
-    for(let i=0;i<80&&p.action==='move';i++)advance(pets,.1,p,true);
+    for(let i=0;i<100&&p.action==='move';i++){
+      advance(pets,.1,p,true);
+      assert.ok(canStand('water',p.at));
+    }
     assert.equal(p.action,'eat');
     assert.equal(p.wake,0);
-    assert.equal(p.spot.fx,p.lane.x);
-    assert.equal(p.spot.fy,p.lane.y);
+    assert.ok(seaweed.includes(p.spot.bed));
+    assert.notDeepEqual([p.spot.fx,p.spot.fy],[p.lane.x,p.lane.y]);
     direct(p,pets,null,true);
     assert.deepEqual(p.at,home(p));
   }

@@ -213,9 +213,9 @@ button.resident:not(:disabled):hover{transform:translate(-50%,calc(-1 * var(--li
   animation:bob 1s ease-in-out infinite
 }
 .resident.selected canvas{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px #fff0a0)}
-.resident i,.resident .meal{display:none;position:absolute;pointer-events:none;translate:-50% -50%;z-index:3}
-.resident.feeding .meal{display:block;width:49%;height:37%}
-.resident.feeding .meal,.resident:is([data-action=eat],[data-action=drink]) i{left:var(--item-x);top:var(--item-y)}
+#terrain .seaweed{position:absolute;pointer-events:none;width:3%;height:2.66%;translate:-50% -76%}
+.resident i{display:none;position:absolute;pointer-events:none;translate:-50% -50%;z-index:3}
+.resident:is([data-action=eat],[data-action=drink]) i{left:var(--item-x);top:var(--item-y)}
 .resident.swim[data-action=eat] canvas{animation:skim 1.8s ease-in-out 2,float var(--cycle) ease-in-out 3.6s infinite}
 .resident[data-action=drink] i{
   display:block;z-index:-1;width:48%;aspect-ratio:3.4;border:2px solid #edffff;border-radius:50%;
@@ -230,10 +230,11 @@ button.resident:not(:disabled):hover{transform:translate(-50%,calc(-1 * var(--li
   display:block;width:9%;aspect-ratio:1;background:#ffca47;border-radius:50%;border:1px solid #9d4509;
   box-shadow:.35em -.3em #fff2bf,-.3em -.6em #ff8b39;animation:crumbs 1.65s ease-out 2 forwards
 }
-.resident.feeding[data-action=eat] i{
+.resident[data-feeding][data-action=eat] i{
   background:#beff4f;border-color:#106741;border-radius:80% 0;
   box-shadow:.35em -.3em #bbffff,-.3em -.6em #41dc7e
 }
+#terrain.paused .resident[data-feeding] i{display:none}
 .resident[data-action=shade] i{
   display:block;left:86%;top:18%;width:18%;aspect-ratio:1;background:#f9ffff;
   clip-path:polygon(0 0,100% 0,100% 23%,39% 76%,100% 76%,100% 100%,0 100%,0 76%,61% 24%,0 24%);
