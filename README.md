@@ -19,7 +19,7 @@ Open the installed game online once. Check **Settings** for “Ready to play off
 - In **Settings** you can practise one operation, cycle through all four with **Mixed** or set a number limit of 5, 10, 20, 50 or 100. Switching back to **By Pokémon** restores each Pokémon’s saved sign.
 - Pick a destination on the **Map** or choose a particular Pokémon in the **Pokédex**. Half-finished catches keep their hearts.
 - In **Park**, tap the folded map to see the whole island, then tap a place to explore it. Swipe in any direction or jump to the **Meadow**, **Pond**, **Oasis** or **Ridge**. Zoom with **+** and **−**.
-- Meadow and Oasis Pokémon visit shady spots, stop for water and forage on their own. Tap one and choose **Shade**, **Drink** or **Eat** to follow it. Tap the same activity again to send it home. With animations off, it arrives instantly.
+- Pokémon take turns exploring and rest between trips. Tap any Pokémon and choose **Eat** to follow it to a snack. Pond swimmers paddle to berries on a floating leaf. Choose **Drink** in the Meadow, Oasis or Ridge, or **Shade** in the Meadow or Oasis. Tap the same activity again to send the Pokémon home. With animations off, it arrives instantly.
 - Look for families near each other along the river, under the oak and around the rocky headland. Each Pokémon keeps its spot as your collection grows. Tap one to check its level and train it. Choose **Visit** from a caught Pokémon’s Pokédex entry to go straight to it.
 - To clear your collection, choose **Settings → Reset progress → Reset game**. This keeps your preferences.
 - With a keyboard, use the number keys 1–4 to pick an answer by position. Press H for a hint, M for the map, D for the Pokédex, P for the park, R to read the question and Esc to close a window.

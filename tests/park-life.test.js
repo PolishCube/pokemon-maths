@@ -1,20 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activities,advance,canVisit,direct,residents,shadeAt} from '../park-life.js';
+import {advance,direct,residents,shadeAt} from '../park-life.js';
 import {hearts, total} from '../game.js';
 
 const stateFor=ids=>({score:Object.fromEntries(ids.map(id=>[id,hearts(id)]))});
 const complete=stateFor(Array.from({length:total},(_,i)=>i+1));
 const home=p=>({x:p.x,y:p.y});
 
-test('Meadow and Oasis visitors independently find food, water and shade and leave again',()=>{
-  const visitors=residents(complete).filter(canVisit);
-  assert.equal(visitors.length,77);
-  for(const {id} of visitors){
+test('Residents independently take the outings available in their habitat and return',()=>{
+  for(const {id,activities} of residents(complete)){
     const pets=residents(stateFor([id])), [p]=pets;
     const seen=new Set();
-    let returns=0;
-    for(let i=0;i<1800&&returns<3;i++){
+    for(let i=0;i<3000;i++){
       const previous=p.action;
       advance(pets,.1);
       if(activities.includes(p.action)){
@@ -22,13 +19,10 @@ test('Meadow and Oasis visitors independently find food, water and shade and lea
         if(p.action==='shade')assert.ok(shadeAt(p)>.6);
         else assert.equal(Math.sign(p.spot.fx-p.at.x),p.face);
       }
-      if(previous==='move'&&p.action==='idle'){
-        assert.deepEqual(p.at,home(p));
-        returns++;
-      }
+      if(previous==='move'&&p.action==='idle'&&seen.size===activities.length&&p.at.x===p.x)break;
     }
-    assert.equal(returns,3,'Home visits for '+id);
     assert.deepEqual(seen,new Set(activities),'Outings for '+id);
+    assert.deepEqual(p.at,home(p),'Home visit for '+id);
   }
 });
 
@@ -67,13 +61,75 @@ test('A full park shares stops, keeps stable homes and leaves the save alone',()
     for(const p of changed)seen.add(p.home);
     const bookings=pets.filter(p=>p.spot).map(p=>p.spot);
     assert.equal(bookings.length,new Set(bookings).size);
-    for(const name of ['meadow','oasis'])assert.ok(bookings.filter(s=>s.home===name).length<=4);
+    for(const name of ['meadow','oasis','ridge','pond'])assert.ok(bookings.filter(s=>s.home===name).length<=2);
     for(const p of changed){
       assert.ok(p.at.x>0&&p.at.x<1536&&p.at.y>0&&p.at.y<1024);
-      if(!canVisit(p))assert.ok(Math.abs(p.at.x-p.x)<=p.travel+.01);
+      if(p.home==='pond')assert.ok(Math.abs(p.at.x-p.x)<=p.travel+.01);
     }
   }
   assert.equal(seen.size,4);
   assert.deepEqual(pets.map(home),anchors);
   assert.deepEqual(complete,saved);
+});
+
+test('A 37-resident park takes turns, rests between outings and responds to directions immediately',()=>{
+  const pets=residents(stateFor([1,4,6,7,8,9,10,12,16,19,21,23,25,26,27,29,32,35,37,39,41,43,46,50,52,54,56,60,63,66,74,77,86,104,118,129,131]));
+  const seen=new Set();
+  for(let i=0;i<3000;i++){
+    const changed=advance(pets,.1);
+    const moving=pets.filter(p=>p.action==='move');
+    assert.ok(moving.length<=2);
+    assert.equal(new Set(moving.map(p=>p.home)).size,moving.length);
+    for(const p of changed){
+      seen.add(p.id);
+      if(p.action==='idle')assert.ok(p.wait>=16);
+      if(p.spot&&p.action!=='move')assert.ok(p.wait>=8);
+    }
+  }
+  assert.equal(seen.size,37);
+  const p=pets.find(q=>q.id===4);
+  direct(p,pets,null,true);
+  direct(p,pets,'drink');
+  assert.equal(p.action,'move');
+  assert.equal(p.spot.action,'drink');
+});
+
+test('Paddlers follow open-water lanes, coast to a stop, and can be fed mid-swim',()=>{
+  for(const {id} of residents(complete).filter(p=>p.lane)){
+    const pets=residents(stateFor([id])), [p]=pets;
+    p.wait=0;
+    p.turn=id%2+1;
+    advance(pets,.1);
+    for(let i=0;i<8;i++)advance(pets,.1);
+    assert.ok(p.wake>0&&p.wake<=1);
+    assert.notDeepEqual(p.at,home(p));
+    const at={...p.at};
+    direct(p,pets,'eat');
+    assert.deepEqual(p.at,at);
+    for(let i=0;i<80&&p.action==='move';i++)advance(pets,.1,p,true);
+    assert.equal(p.action,'eat');
+    assert.equal(p.wake,0);
+    assert.equal(p.spot.fx,p.lane.x);
+    assert.equal(p.spot.fy,p.lane.y);
+    direct(p,pets,null,true);
+    assert.deepEqual(p.at,home(p));
+  }
+});
+
+test('Resting poses stay grounded and all 151 residents can eat',()=>{
+  const pets=residents(complete);
+  for(const p of pets){
+    if([4,5,6,16,17,18,21,83,149].includes(p.id))assert.equal(p.kind,'walk');
+    if([16,17,18].includes(p.id))assert.equal(p.gait,'hop');
+    assert.ok(p.activities.includes('eat'));
+    assert.equal(p.activities.includes('drink'),p.home!=='pond');
+    assert.equal(p.activities.includes('shade'),['oasis','meadow'].includes(p.home));
+    for(const activity of p.activities){
+      direct(p,pets,activity);
+      for(let i=0;i<300&&p.action==='move';i++)advance([p],.1,p,true);
+      assert.equal(p.action,activity,'Resident '+p.id);
+      direct(p,pets,null,true);
+      assert.deepEqual(p.at,home(p));
+    }
+  }
 });

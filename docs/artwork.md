@@ -55,6 +55,12 @@ A dark, spectacular glowing volcanic crater on the lower LEFT headland, red-gold
 Keep the open areas BIG with quiet low-contrast texture for gameplay. Place the richest details and small props near their edges. We want to add characters later onto the open grass, lake, dark volcanic ground and golden sand. Rich atmospheric colours, crisp ink-like pixel edges and deliberate pixel clusters, gorgeous premium 16-bit adventure world art, dimensional cliffs with teal and indigo shadows, bright grass and dappled sunlight. Small scale, as if looking at a whole region like reference 2. Absolutely no text, symbols, paths of dots, borders, labels, map pins, UI, people, characters, animals, lettering, logos, compass or decorative frame.
 ```
 
+### Swimming and flight
+
+[The park simulation](../park-life.js) assigns swimmers a stretch of open water and an individual waterline. The lower part of each original illustration fades below that line. The wake follows the direction and speed of the swim. Pond food appears on a leaf, and [the SVG foreground](../art/park-details.svg) supplies the Ridge berry patches and stone springs.
+
+Birds drawn with folded wings move in short hops. [The flight renderer](../park-wings.js) separates wings from ten spread-wing illustrations in memory and moves them around their shoulder joints during a flight. The original artwork returns on landing. These effects leave the player-supplied atlas unchanged.
+
 ### Zoom and activity update
 
 The built-in OpenAI image generation tool redrew the island from revision `43ccb63` using that park as its single input. It returned a 1536 × 1024 PNG. The WebP export uses a 3× Lanczos enlargement with light sharpening at 4608 × 3072, quality 88. The map retains its original 1536 × 1024 game coordinates. [The SVG foreground](../art/park-details.svg) adds scalable fruit, leaves, flowers and ripples. [The park simulation](../park-life.js) places the stops and walking paths, and [the park view](../park.js) moves the original player-supplied illustrations. Both layers are included in the offline cache.

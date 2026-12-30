@@ -177,8 +177,42 @@ async function run(base) {
     await tap('#train');
     assert.equal(await get('#name').textContent(),'Sandshrew');
     await get('#terrain').waitFor({state:'detached'});
+
+    await size(390,844);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await load([7,4],7,true);
+    await tap('#park');
+    await tap('[data-pet="7"]');
+    assert.deepEqual(await get('.outings button').allTextContents(),['Eat']);
+    await tap('#closer');await tap('#closer');
+    await tap('[data-outing="eat"]');
+    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.swim .wake')).opacity)>.45);
+    await pic('swim');
+    await get('.swim[data-action="eat"] .meal').waitFor();
+    assert.equal(await get('.swim .wake').evaluate(el=>getComputedStyle(el).opacity),'0');
+    await pic('pond-food');
+    await tap('[data-home="ridge"]');
+    await tap('[data-pet="4"]');
+    assert.deepEqual(await get('.outings button').allTextContents(),['Drink','Eat']);
+    await tap('#closer');
+    await outing('drink','ridge-drink');
+    await outing('eat','ridge-food');
+    await tap('#close');
+
+    await load([12,16,17,18],12,true);
+    await tap('#park');
+    assert.equal(await get('.resident.hop').count(),4);
+    await tap('[data-pet="12"]');
+    const wingFrame=()=>get('.selected canvas').evaluate(c=>c.toDataURL());
+    const still=await wingFrame();
+    await tap('[data-outing="eat"]');
+    await page.waitForFunction(frame=>document.querySelector('.selected canvas').toDataURL()!==frame,still);
+    await pic('wings');
+    await get('.selected[data-action="eat"]').waitFor();
+    assert.ok(await wingFrame()===still);
+    await tap('#close');
     assert.deepEqual(errors,[]);
-    console.log('PASS legacy saves, all 151 residents, park activities, reduced motion, zoom, train, sharing and park links',base);
+    console.log('PASS all 151 residents, swimming, wingbeats, activities, reduced motion, zoom, train, sharing and park links',base);
   }finally{await browser.close();}
 }
 const start=base=>run(base).catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(server.listening)server.close();});

@@ -7,7 +7,7 @@ const homes = {
     [1,782,315],[2,844,291],[3,807,357],
     [10,745,181],[11,669,188],[12,825,151],
     [13,1148,106],[14,1078,145],[15,1166,163],
-    [16,1268,125],[17,1324,172],[18,1392,189],
+    [16,1218,164],[17,1268,192],[18,1344,246],
     [19,1039,301],[20,1107,328],
     [25,966,272],[26,1026,225],
     [29,615,459],[30,669,486],[31,558,477],
@@ -25,23 +25,26 @@ const homes = {
     [132,983,323],[133,897,282],[143,863,211],[151,989,116]
   ],
   pond:[
-    [7,372,326],[8,253,305],[9,323,357],
-    [54,207,269],[55,171,306],
-    [60,400,364],[61,458,387],[62,339,401],
-    [72,489,245],[73,551,261],
-    [79,196,360],[80,151,260],
-    [86,393,212],[87,440,239],
-    [90,522,301],[91,597,285],
-    [98,363,450],[99,490,420],
-    [116,268,349],[117,247,393],
-    [118,310,296],[119,353,244],
-    [120,456,286],[121,418,318],
-    [129,281,259],[130,470,201],[131,399,268],[134,588,340],
-    [138,436,438],[139,483,340],[140,103,311],[141,640,406],
-    [144,224,149],[147,268,218],[148,540,393],[149,552,168]
+    // Swimmers have a second point in open water and a waterline as a
+    // percentage of the illustration. Keep low heads and fins visible.
+    [7,379,314,315,334,63],[8,250,273,320,256,61],[9,318,357,272,367,62],
+    [54,201,286,263,267,63],[55,181,319],
+    [60,395,370,329,349,72],[61,452,375,375,366,65],[62,345,386,293,368,61],
+    [72,485,247,411,258,66],[73,546,246,482,263,68],
+    [79,204,361],[80,149,261],
+    [86,385,219,322,225,83],[87,437,215,382,235,76],
+    [90,523,289,575,273,76],[91,592,276,531,289,78],
+    [98,353,448],[99,489,420],
+    [116,288,335,350,317,75],[117,262,374,327,358,76],
+    [118,312,278,383,292,85],[119,344,239,362,298,74],
+    [120,457,275,390,269,74],[121,417,332,360,345,73],
+    [129,285,250,348,261,71],[130,490,195,422,218,77],
+    [131,399,269,335,281,79],[134,548,324,489,306,77],
+    [138,446,434],[139,483,331,420,349,71],[140,104,312],[141,638,404],
+    [144,224,149],[147,337,309,284,333,79],[148,389,419,427,410,82],[149,572,200]
   ],
   oasis:[
-    [21,1144,535],[22,1275,479],
+    [21,1188,506],[22,1275,479],
     [23,1197,640],[24,1264,664],
     [27,1107,779],[28,1155,701],
     [50,982,789],[51,1028,846],
@@ -55,7 +58,7 @@ const homes = {
     [115,1210,555],[128,1105,566],[135,1241,601],[145,1403,356]
   ],
   ridge:[
-    [4,418,677],[5,336,659],[6,290,495],
+    [4,431,686],[5,336,659],[6,334,605],
     [35,616,599],[36,686,562],
     [41,101,569],[42,190,509],
     [63,557,858],[64,472,884],[65,521,934],
@@ -63,7 +66,7 @@ const homes = {
     [74,426,610],[75,522,596],[76,555,638],
     [81,642,672],[82,602,540],
     [88,236,729],[89,302,719],
-    [92,116,650],[93,184,703],[94,268,604],
+    [92,116,650],[93,184,703],[94,273,678],
     [95,709,786],[100,364,841],[101,426,850],
     [106,638,813],[107,679,746],
     [109,236,838],[110,155,781],
@@ -71,12 +74,14 @@ const homes = {
     [137,731,597],[142,815,512],[146,198,577],[150,562,793]
   ]
 };
-const onBank = new Set([54,55,79,80,98,99,138,140,141]);
-const hoppers=new Set([19,25,29,32,35,39,52,56,104,133]);
+// The atlas pose determines how a resident gets about. Birds with folded
+// wings perch and hop. Standing dragons keep their feet on the ground.
+const grounded=new Set([6,16,17,18,21,83,94,123,137,149,150]);
+const hoppers=new Set([16,17,18,19,21,25,29,32,35,39,52,56,83,104,133]);
 const sliders=new Set([10,13,23,24,50,51,88,89,95,132]);
 const distance = (p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
-export const facesRight = new Set([9,36,45,70,111,127,137,146]);
-export const activities=['shade','drink','eat'];
+const activities=['shade','drink','eat'];
+const menus={meadow:activities,oasis:activities,pond:['eat'],ridge:['drink','eat']};
 
 // Each stop has space for one visitor. The last two numbers put the food
 // or the ripple beside its face, on the painted fruit or water itself.
@@ -91,11 +96,14 @@ const stops={
     shade:[[1060,747],[1116,735],[1194,706],[1231,672]],
     eat:[[996,733,967,722],[926,737,947,724]],
     drink:[[1013,711,989,696],[1041,711,1018,695],[1068,709,1044,693]]
+  },
+  ridge:{
+    eat:[[391,614,362,602],[480,778,454,763],[701,724,730,710]],
+    drink:[[421,661,392,646],[544,857,516,846],[634,719,664,704]]
   }
 };
 const places=Object.entries(stops).flatMap(([home,group])=>
-  activities.flatMap(action=>group[action].map(([x,y,fx,fy])=>({home,action,x,y,fx,fy}))));
-export const canVisit=p=>!!stops[p.home];
+  Object.entries(group).flatMap(([action,points])=>points.map(([x,y,fx,fy])=>({home,action,x,y,fx,fy}))));
 
 // Dappled ground beneath the oak, grove and palms. Fade in at the edges.
 const shadows={
@@ -131,6 +139,13 @@ const terrain={
   oasis:{
     edges:[[[925,678],[998,652],[1086,650],[1110,672],[1057,698],[964,703],[925,678]]],
     guides:[[916,679],[962,637],[1094,634],[1130,674],[1099,707],[1037,719],[943,716]]
+  },
+  ridge:{
+    edges:[[[242,555],[306,631],[281,658],[150,666],[205,704],[230,757]],
+      [[299,739],[345,697],[396,748]],[[418,662],[485,646],[550,662]],
+      [[496,686],[563,704],[618,734]],[[381,775],[492,747]]],
+    guides:[[316,638],[354,678],[267,699],[291,722],[407,680],[412,753],
+      [509,755],[491,695],[560,657],[589,679],[628,730],[650,768],[367,786]]
   }
 };
 const point=([x,y])=>({x,y});
@@ -174,10 +189,12 @@ function route(p,end) {
 export function residents(state) {
   const pets=[];
   for(const [home,points] of Object.entries(homes)) {
-    for(const [id,x,y] of points) {
+    for(const [id,x,y,toX,toY,line] of points) {
       if(!isCaught(state,id))continue;
-      const kind=profiles[id].flies?'fly':home==='pond'&&!onBank.has(id)?'swim':'walk';
-      pets.push({id,home,x,y,kind});
+      const kind=profiles[id].flies&&!grounded.has(id)?'fly':line?'swim':'walk';
+      const p={id,home,x,y,kind,activities:menus[home]};
+      if(line)p.lane={x:toX,y:toY,line};
+      pets.push(p);
     }
   }
   pets.sort((p,q)=>p.y-q.y);
@@ -185,12 +202,22 @@ export function residents(state) {
     const gap=Math.min(123,...pets.map(q=>p===q?Infinity:distance(p,q)));
     const size=gap*(hearts(p.id)===3 ? .86 : .76);
     p.size=Math.round(Math.min(size,p.kind==='swim'?75:104,p.y-35));
-    p.travel=Math.min(p.kind==='walk'?16:28, (gap-p.size*.78)*.42);
+    if(p.lane){
+      // Shorten a swim in a crowded pond so neighbours have room to float.
+      const length=distance(p,p.lane);
+      p.travel=Math.min(length,(gap-p.size*.64)*.82);
+      p.lane.x=p.x+(p.lane.x-p.x)*p.travel/length;
+      p.lane.y=p.y+(p.lane.y-p.y)*p.travel/length;
+    }else{
+      const range=p.kind==='fly'?28:p.home==='pond'?6:16;
+      p.travel=Math.min(range,(gap-p.size*.78)*.42);
+    }
     p.at={x:p.x,y:p.y};
-    p.face=facesRight.has(p.id)?1:-1;
+    p.face=-1;
     p.action='idle';
-    p.wait=.6+(p.id*1.41)%3;
-    p.turn=p.id%activities.length;
+    p.wait=3+Math.random()*Math.min(36,pets.length+5);
+    p.quiet=0;
+    p.turn=p.id%p.activities.length;
     p.speed=(p.kind==='fly'?76:48)+(p.id*17)%21;
     p.gait=p.kind!=='walk'?p.kind:hoppers.has(p.id)?'hop':sliders.has(p.id)?'slide':'walk';
     p.stride=.36+p.size*.003;
@@ -199,18 +226,26 @@ export function residents(state) {
 }
 
 function settle(p){
+  p.wake=0;
   const spot=p.spot;
   p.action=spot?.action||'idle';
   if(spot?.fx)p.face=Math.sign(spot.fx-spot.x);
-  p.wait=spot ? (p.action==='shade'?5:3.4)+Math.random()*2 : 1.2+Math.random()*3;
+  p.wait=spot ? (p.action==='shade'?15:8)+Math.random()*7 : 16+Math.random()*16;
+  p.quiet=1.6+Math.random()*2.4;
 }
 
 function walkTo(p,end,instant=false){
-  p.path=instant?[]:route(p,{x:end.x,y:end.y});
   p.velocity=0;
   p.elapsed=0;
   if(!instant&&distance(p.at,end)>1){
     p.action='move';
+    if(p.lane){
+      p.from=p.at;
+      p.to={x:end.x,y:end.y};
+      p.length=distance(p.from,p.to);
+      p.face=Math.sign(end.x-p.at.x)||p.face;
+      p.wake=0;
+    }else p.path=route(p,{x:end.x,y:end.y});
   }else{
     p.at={x:end.x,y:end.y};
     settle(p);
@@ -219,9 +254,21 @@ function walkTo(p,end,instant=false){
 
 // Allow room for the food beside a large visitor's feet.
 function beside(p,s){
-  if(!s.fx)return s;
+  if(!s.fx||p.home==='pond')return s;
   const space=Math.max(Math.abs(s.x-s.fx),p.size*.51);
   return {x:s.fx+Math.sign(s.x-s.fx)*space,y:s.y};
+}
+
+// Float berries on a leaf in the resident's own stretch of water. Shore
+// dwellers get a serving beside them without having to cross the lake.
+function pondPicnic(p){
+  if(!p.lane){
+    const x=p.x+p.face*p.travel;
+    return {action:'eat',x,y:p.y,fx:x+p.face*p.size*.44,fy:p.y-3};
+  }
+  const reach=Math.min(.55,p.size*.4/p.travel);
+  const {x:fx,y:fy}=p.lane;
+  return {action:'eat',fx,fy,x:fx+(p.x-fx)*reach,y:fy+(p.y-fy)*reach};
 }
 
 // Prefer nearby, vacant stops. A busy park can have several outings at
@@ -229,7 +276,8 @@ function beside(p,s){
 function findStop(p,pets,action,manual){
   let best, cost=Infinity;
   const others=pets.filter(q=>q!==p&&q.home===p.home);
-  if(!manual&&others.filter(q=>q.spot).length>=4)return;
+  if(!manual&&others.filter(q=>q.spot).length>=2)return;
+  if(p.home==='pond')return pondPicnic(p);
   for(const s of places){
     if(s.home!==p.home||s.action!==action)continue;
     const at=beside(p,s);
@@ -249,20 +297,41 @@ function findStop(p,pets,action,manual){
 // A visitor can be directed while moving. Recalculate from the current
 // position, leaving its home, progress and training question untouched.
 export function direct(p,pets,action,instant=false){
+  if(action&&!p.activities.includes(action))return;
   p.spot=action?findStop(p,pets,action,true):null;
   walkTo(p,p.spot?beside(p,p.spot):p,instant);
 }
 
+// A slow push, glide and coast along a shallow arc. Bow the return swim
+// the other way. The wake follows the tangent and dies away at a stop.
+function swim(p,dt){
+  p.elapsed+=dt;
+  const t=Math.min(1,p.elapsed/(1.3+p.length/32));
+  const along=t*t*(3-2*t);
+  const bend=Math.sin(Math.PI*along)*p.length*.105*p.face;
+  const x=p.from.x+(p.to.x-p.from.x)*along;
+  const y=p.from.y+(p.to.y-p.from.y)*along+bend;
+  p.angle=Math.atan2(y-p.at.y,Math.abs(x-p.at.x))*180/Math.PI;
+  p.wake=4*t*(1-t);
+  p.at={x,y};
+  if(t===1){
+    p.at={x:p.to.x,y:p.to.y};
+    settle(p);
+  }
+}
+
 function wander(p,pets){
-  if(p.spot){
+  if(p.spot||p.lane&&p.at.x!==p.x){
     p.spot=null;
     walkTo(p,p);
     return;
   }
-  if(stops[p.home]){
-    p.spot=findStop(p,pets,activities[p.turn++%activities.length],false);
+  const turn=p.turn++;
+  if(p.home!=='pond'||turn%2===p.id%2){
+    p.spot=findStop(p,pets,p.activities[turn%p.activities.length],false);
     if(p.spot){walkTo(p,beside(p,p.spot));return;}
   }
+  if(p.lane){walkTo(p,p.lane);return;}
   const dx=(p.at.x>p.x?-1:1)*p.travel*(.5+.5*Math.random());
   walkTo(p,{x:p.x+dx,y:p.y+p.travel*(Math.random()-.5)});
 }
@@ -292,14 +361,39 @@ function move(p,dt){
 }
 
 export function advance(pets,dt,selected,commanded,held) {
-  const changed=[];
+  const changed=[],busy=new Set();
+  let travelling=0;
   for(const p of pets){
+    if(p.action==='move'){
+      busy.add(p.home);
+      travelling++;
+    }
     // Stay put for inspection, including while the player taps a moving sprite.
     if(p===held||p===selected&&(!commanded||p.action!=='move'))continue;
-    if(p.action==='move')move(p,dt);
-    else if((p.wait-=dt)<=0)wander(p,pets);
-    else continue;
-    changed.push(p);
+    if(p.action==='move'){
+      if(p.lane)swim(p,dt);
+      else move(p,dt);
+      changed.push(p);
+    }else{
+      p.wait-=dt;
+      if(p.quiet>0){
+        busy.add(p.home);
+        p.quiet-=dt;
+      }
+    }
+  }
+  // Automatic departures take turns. Honour direct commands immediately
+  // and leave a quiet gap after each arrival in that habitat.
+  if(travelling<2){
+    let next;
+    for(const p of pets){
+      if(p===held||p===selected||p.wait>0||busy.has(p.home))continue;
+      if(!next||p.wait<next.wait)next=p;
+    }
+    if(next){
+      wander(next,pets);
+      changed.push(next);
+    }
   }
   return changed;
 }

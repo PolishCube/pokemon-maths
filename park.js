@@ -1,12 +1,13 @@
 import {species, isCaught, level, total, hearts, practiceSign} from './game.js';
 import {paint} from './sprites.js';
-import {residents, facesRight, activities, canVisit, direct, advance, shadeAt} from './park-life.js';
+import {wings} from './park-wings.js';
+import {residents, direct, advance, shadeAt} from './park-life.js';
 
 export const homeNames = {meadow:'Meadow', pond:'Pond', oasis:'Oasis', ridge:'Ridge'};
 const icons = {meadow:'park',pond:'water',oasis:'palm',ridge:'volcano'};
 const width=1536, height=1024;
 const $ = id=>document.getElementById(id);
-const center = p=>[p.at.x,p.at.y-.42*p.display];
+const center = p=>[p.at.x,p.at.y-(p.lane?p.lane.line/100-.48:.42)*p.display];
 const landmarks = {
   meadow:[974,252], pond:[365,297], oasis:[1099,685], ridge:[432,694]
 };
@@ -42,18 +43,32 @@ function pose(p,el){
   el.style.translate=dx+'% '+dy+'%';
   el.style.zIndex=Math.round(p.at.y);
   el.firstChild.style.transform='scaleX('+(-p.face)+')';
-  el.style.setProperty('--light',(1-.19*shadeAt(p)).toFixed(2));
+  if(p.kind==='fly'){
+    if(p.action==='move'){
+      if(p.beat===undefined)p.beat=wings(el.querySelector('canvas'),p.id)||null;
+      if(p.beat){
+        const rate=[12,15,49].includes(p.id)?3.8:[41,42].includes(p.id)?2.6:1.65;
+        p.beat((1-Math.cos(p.elapsed*rate*2*Math.PI))*.5*Math.min(1,p.velocity/40));
+      }
+    }else if(el.dataset.action==='move')p.beat?.(0);
+  }
+  if(p.lane){
+    el.style.setProperty('--turn',-p.face);
+    el.style.setProperty('--heading',-(p.angle||0)+'deg');
+    el.style.setProperty('--wake',(p.wake||0).toFixed(2));
+  }else{
+    el.style.setProperty('--light',(1-.19*shadeAt(p)).toFixed(2));
+  }
   if(el.dataset.action!==p.action){
     if(p.id===25&&(p.action==='shade'||el.dataset.action==='shade')){
       paint(el.querySelector('canvas'),25,p.action==='shade');
     }
-    el.lastChild.removeAttribute('style');
     el.dataset.action=p.action;
   }
-  if(p.action==='drink'||p.action==='eat'){
-    const accent=el.lastChild;
-    accent.style.left=50+(p.spot.fx-p.at.x)*100/p.display+'%';
-    accent.style.top=94+(p.spot.fy-p.at.y)*100/p.display+'%';
+  if(p.home==='pond')el.classList.toggle('feeding',!!p.spot);
+  if(p.spot?.fx){
+    el.style.setProperty('--item-x',50+(p.spot.fx-p.at.x)*100/p.display+'%');
+    el.style.setProperty('--item-y',(p.lane?.line||94)+(p.spot.fy-p.at.y)*100/p.display+'%');
   }
 }
 
@@ -114,11 +129,10 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     el.classList.add('selected');
     if(p.action==='move')el.classList.add('inspecting');
     const options={shade:[icons[p.home],'Shade'],drink:['water','Drink'],eat:['apple','Eat']};
-    const outings=canVisit(p)
-      ? '<section class="outings" aria-label="Park activities">'+activities.map(action=>{
+    const outings='<section class="outings" aria-label="Park activities">'+p.activities.map(action=>{
         const [symbol,name]=options[action];
         return `<button data-outing="${action}" aria-pressed="false">${icon(symbol)}${name}</button>`;
-      }).join('')+'</section>' : '';
+      }).join('')+'</section>';
     card.innerHTML=`<canvas></canvas>
       <div><strong>${species[id]}</strong><small>Level ${level(state,id)} · ${practiceSign(state,id) || (state.mode==='mix'?'Mixed':'?')} · ${hearts(id)} hearts</small></div>
       <button class="key go" id="train">Train</button>
@@ -148,10 +162,16 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     el.style.left=p.x/width*100+'%';
     el.style.top=p.y/height*100+'%';
     el.style.setProperty('--delay',(-p.id*1.37)+'s');
-    el.style.setProperty('--pace',(2.6+p.id%7*.19)+'s');
     el.style.setProperty('--stride',p.stride+'s');
-    if(facesRight.has(p.id))el.style.setProperty('--orient','-1');
-    el.innerHTML='<span><canvas></canvas></span><i aria-hidden="true"></i>';
+    el.innerHTML='<span><canvas></canvas></span>';
+    if(p.lane){
+      el.style.setProperty('--line',p.lane.line+'%');
+      el.insertAdjacentHTML('beforeend',`
+        <svg class="wake" aria-hidden="true"><use href="#pond-wake"/></svg>
+        <svg class="surface" aria-hidden="true"><use href="#pond-surface"/></svg>`);
+    }
+    if(p.home==='pond')el.insertAdjacentHTML('beforeend','<svg class="meal" aria-hidden="true"><use href="#pond-meal"/></svg>');
+    el.insertAdjacentHTML('beforeend','<i aria-hidden="true"></i>');
     paint(el.querySelector('canvas'),p.id);
     p.display=p.size;
     el.onpointerdown=()=>{held=p;};
@@ -307,7 +327,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     }
   });
   observer.observe(view);
-  // Only update residents in transit. Idle breathing and water movement
+  // Only update residents in transit. Floating and water movement
   // use CSS, so even a full collection doesn't repaint on every tick.
   const reduction=matchMedia('(prefers-reduced-motion: reduce)');
   let frame, last=0;

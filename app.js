@@ -401,7 +401,7 @@ function help() {
     <p>With <b>By Pokémon</b>, a <b>?</b> hides the sign until you first meet a Pokémon. It keeps that sign for every catch and training level until you reset the game. Stronger Pokémon are more likely to give you × or ÷.</p>
     <p>You can practise one sign or mix all four in <b>Settings</b>. Choose <b>By Pokémon</b> again to use each Pokémon’s saved sign.</p>
     <p><b>Auto</b> mixes easier and harder questions for each sign. The mix changes as you play to help you get about 4 out of 5 right overall. It works for wild Pokémon and ones you pick. You can set your own number limit in <b>Settings</b>.</p>
-    <p>Explore the <b>Map</b> or find a Pokémon in the <b>Pokédex</b>. In the <b>Park</b>, tap a Pokémon to train it. In the Meadow and Oasis you can also choose <b>Shade</b>, <b>Drink</b> or <b>Eat</b>.</p>
+    <p>Explore the <b>Map</b> or find a Pokémon in the <b>Pokédex</b>. In the <b>Park</b>, tap a Pokémon to train it or give it something to <b>Eat</b>. Choose <b>Drink</b> in the Meadow, Oasis or Ridge. Choose <b>Shade</b> in the Meadow or Oasis.</p>
     <p><b>On iPhone</b>, open in Safari and use Share → Add to Home Screen. Turn on Open as Web App if shown. Open the app online until Settings says it’s ready offline.</p>
     <p class="subtle">Progress stays in this browser or installed app. PokéMaths is an unofficial fan-made maths game.</p>
     <button class="link" id="return">Back to settings</button>`);

@@ -1,25 +1,26 @@
 // Exercise a real previous service worker in a disposable browser.
-// Use --v2 through --v7, --v9 or --v10 for older installations.
+// Use --v2 through --v7 or --v9 through --v11 for older installations.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const server = require('../tools/serve.cjs')();
 const handler = server.listeners('request')[0];
 const original = new Map();
-const version=[2,3,4,5,6,7,9,10].find(n=>process.argv.includes('--v'+n))??11;
+const version=[2,3,4,5,6,7,9,10,11].find(n=>process.argv.includes('--v'+n))??12;
 const prePark=version===2;
-const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88',7:'f9436e1',9:'3aa8de6',10:'0754373',11:'43ccb63'}[version];
+const revision={2:'a76bd5f',3:'af43f2d',4:'cab55fd',5:'2a63f9e',6:'ba57d88',7:'f9436e1',9:'3aa8de6',10:'0754373',11:'43ccb63',12:'547d3c9'}[version];
 const files=['index.html','style.css','app.js','game.js','manifest.webmanifest','sprites.js','sw.js'];
 if (!prePark) files.push('roster.js','features.css','park.js','art/park.webp');
+if (version>=12) files.push('park-life.js','art/park-details.svg');
 for (const file of files) {
-  original.set(file, execFileSync('git',['show',revision+':'+file]));
+  original.set(file, execFileSync('git',['show',revision+':'+file],{maxBuffer:8*1024*1024}));
 }
 let legacy=true;
 server.removeListener('request',handler);
 server.on('request',(req,res)=>{
   const file = req.url.slice('/pokemon-maths/'.length)||'index.html';
   if (!legacy || !original.has(file)) return handler(req,res);
-  const type = file.endsWith('.webp')?'image/webp':file.endsWith('.js')?'text/javascript': file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'application/manifest+json';
+  const type = file.endsWith('.webp')?'image/webp':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.js')?'text/javascript': file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'application/manifest+json';
   res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});
   res.end(original.get(file));
 });
