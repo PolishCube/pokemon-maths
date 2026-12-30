@@ -1,77 +1,78 @@
 import {profiles, isCaught, hearts} from './game.js';
+import {canStand,clear,route} from './park-terrain.js';
 
 // One permanent spot per species in art/park.webp. Coordinates are measured
 // at the feet or waterline. Keep families together along the natural contours.
 const homes = {
   meadow:[
     [1,782,315],[2,844,291],[3,807,357],
-    [10,745,181],[11,669,188],[12,825,151],
-    [13,1148,106],[14,1078,145],[15,1166,163],
-    [16,1218,164],[17,1268,192],[18,1344,246],
+    [10,757,180],[11,670,188],[12,825,126],
+    [13,1142,123],[14,1060,182],[15,1165,158],
+    [16,1204,177],[17,1256,194],[18,1305,241],
     [19,1039,301],[20,1107,328],
     [25,966,272],[26,1026,225],
-    [29,615,459],[30,669,486],[31,558,477],
-    [32,686,402],[33,746,377],[34,802,425],
+    [29,613,459],[30,676,465],[31,555,469],
+    [32,692,397],[33,755,377],[34,640,383],
     [37,1176,292],[38,1241,308],
-    [39,704,128],[40,647,146],
-    [43,1170,440],[44,1235,455],[45,1119,478],
-    [46,912,354],[47,974,377],
-    [48,1196,337],[49,1306,291],
-    [58,1285,236],[59,1217,211],
-    [69,857,360],[70,919,410],[71,1058,425],
-    [77,1147,208],[78,1006,165],
-    [83,656,314],[108,740,460],[113,1101,89],[114,689,354],
-    [122,1207,100],[123,585,131],[127,713,233],
-    [132,983,323],[133,897,282],[143,863,211],[151,989,116]
+    [39,709,158],[40,648,148],
+    [43,1180,439],[44,1241,452],[45,1122,471],
+    [46,914,370],[47,978,380],
+    [48,1170,328],[49,1306,291],
+    [58,1263,244],[59,1206,222],
+    [69,857,360],[70,895,321],[71,1042,394],
+    [77,1147,208],[78,954,179],
+    [83,717,306],[108,740,460],[113,1104,156],[114,723,347],
+    [122,1191,94],[123,602,158],[127,737,220],
+    [132,992,322],[133,897,282],[143,857,237],[151,989,116]
   ],
   pond:[
     // Swimmers have a second point in open water and a waterline as a
     // percentage of the illustration. Keep low heads and fins visible.
     [7,379,314,315,334,63],[8,250,273,320,256,61],[9,318,357,272,367,62],
-    [54,201,286,263,267,63],[55,181,319],
+    [54,201,286,263,267,63],[55,136,362],
     [60,395,370,329,349,72],[61,452,375,375,366,65],[62,345,386,293,368,61],
     [72,485,247,411,258,66],[73,546,246,482,263,68],
-    [79,204,361],[80,149,261],
+    [79,207,389],[80,134,276],
     [86,385,219,322,225,83],[87,437,215,382,235,76],
-    [90,523,289,575,273,76],[91,592,276,531,289,78],
-    [98,353,448],[99,489,420],
+    [90,534,279,583,259,76],[91,592,260,534,279,78],
+    [98,353,451],[99,519,441],
     [116,288,335,350,317,75],[117,262,374,327,358,76],
     [118,312,278,383,292,85],[119,344,239,362,298,74],
     [120,457,275,390,269,74],[121,417,332,360,345,73],
     [129,285,250,348,261,71],[130,490,195,422,218,77],
-    [131,399,269,335,281,79],[134,548,324,489,306,77],
-    [138,446,434],[139,483,331,420,349,71],[140,104,312],[141,638,404],
-    [144,224,149],[147,337,309,284,333,79],[148,389,419,427,410,82],[149,572,200]
+    [131,399,269,335,281,79],[134,523,306,503,274,77],
+    [138,455,424],[139,466,330,420,349,71],[140,99,308],[141,577,439],
+    [144,224,149],[147,337,309,284,333,79],[148,389,419,427,410,82],[149,551,149]
   ],
   oasis:[
     [21,1188,506],[22,1275,479],
-    [23,1197,640],[24,1264,664],
-    [27,1107,779],[28,1155,701],
+    [23,1206,646],[24,1260,672],
+    [27,1107,779],[28,1148,718],
     [50,982,789],[51,1028,846],
-    [52,1276,558],[53,1356,520],
-    [56,1055,614],[57,1132,609],
+    [52,1265,588],[53,1304,546],
+    [56,1198,695],[57,1121,611],
     [84,1177,765],[85,1245,723],
-    [96,845,727],[97,904,695],
-    [102,969,755],[103,999,650],
-    [104,1075,825],[105,961,908],
-    [111,1030,777],[112,908,768],
-    [115,1210,555],[128,1105,566],[135,1241,601],[145,1403,356]
+    [96,869,727],[97,893,665],
+    [102,969,755],[103,1041,597],
+    [104,1065,818],[105,1024,878],
+    [111,1030,777],[112,937,782],
+    [115,1239,544],[128,1091,554],[135,1214,594],[145,1403,356]
   ],
   ridge:[
-    [4,431,686],[5,336,659],[6,334,605],
-    [35,616,599],[36,686,562],
+    [4,431,686],[5,336,659],[6,369,630],
+    [35,558,607],[36,587,578],
     [41,101,569],[42,190,509],
-    [63,557,858],[64,472,884],[65,521,934],
-    [66,466,734],[67,550,723],[68,508,796],
-    [74,426,610],[75,522,596],[76,555,638],
+    [63,557,858],[64,472,884],[65,505,929],
+    [66,466,734],[67,550,723],[68,505,807],
+    [74,426,618],[75,505,605],[76,537,579],
     [81,642,672],[82,602,540],
-    [88,236,729],[89,302,719],
-    [92,116,650],[93,184,703],[94,273,678],
+    [88,236,721],[89,297,722],
+    [92,116,650],[93,184,703],[94,277,689],
     [95,709,786],[100,364,841],[101,426,850],
-    [106,638,813],[107,679,746],
+    [106,638,813],[107,663,766],
     [109,236,838],[110,155,781],
-    [124,610,762],[125,745,734],[126,377,715],[136,477,636],
-    [137,731,597],[142,815,512],[146,198,577],[150,562,793]
+    [124,610,762],[125,737,750],[126,383,708],[136,477,636],
+    [137,481,691],[142,815,512],[146,198,577],[150,562,793]
   ]
 };
 // The atlas pose determines how a resident gets about. Birds with folded
@@ -89,8 +90,8 @@ const stops={
   meadow:{
     shade:[[973,198],[1060,205],[694,178],[1255,218]],
     eat:[[940,253,913,243],[1080,222,1107,207],[1091,284,1118,278]],
-    drink:[[879,371,855,386],[788,394,809,405],[1006,409,984,418],
-      [1127,395,1151,406],[661,443,687,423],[1167,423,1144,404]]
+    drink:[[879,371,855,386],[788,394,809,405],[1020,408,995,416],
+      [1127,395,1151,406],[661,443,687,423],[1198,427,1173,405]]
   },
   oasis:{
     shade:[[1060,747],[1116,735],[1194,706],[1231,672]],
@@ -98,8 +99,8 @@ const stops={
     drink:[[1013,711,989,696],[1041,711,1018,695],[1068,709,1044,693]]
   },
   ridge:{
-    eat:[[391,614,362,602],[480,778,454,763],[701,724,730,710]],
-    drink:[[421,661,392,646],[544,857,516,846],[634,719,664,704]]
+    eat:[[391,616,362,606],[486,750,456,739],[701,731,730,721]],
+    drink:[[421,661,392,646],[549,861,516,846],[634,719,664,704]]
   }
 };
 const places=Object.entries(stops).flatMap(([home,group])=>
@@ -119,70 +120,6 @@ export function shadeAt(p) {
   return cover;
 }
 
-// Sight lines on the painting. The gaps in the river are the two bridges.
-// Guide points let a walker go around the pool, tree roots and flower beds.
-const terrain={
-  meadow:{
-    edges:[
-      [[579,350],[617,398],[680,424],[711,420]],
-      [[749,426],[778,419],[806,399],[870,384],[930,386],[977,397],[994,433],
-        [1055,443],[1103,427],[1145,403],[1201,382]],
-      [[1237,390],[1292,402]],
-      [[787,177],[858,210],[918,197]],
-      [[899,335],[1012,351],[1101,372],[1156,353]],
-      [[740,246],[827,263]],[[1137,265],[1214,269]]
-    ],
-    guides:[[725,402],[741,439],[754,402],[805,361],[876,316],[870,362],
-      [936,218],[766,195],[710,268],[853,268],[1105,286],[1227,285],
-      [1180,353],[1210,373],[1237,416],[1104,399],[990,379]]
-  },
-  oasis:{
-    edges:[[[925,678],[998,652],[1086,650],[1110,672],[1057,698],[964,703],[925,678]]],
-    guides:[[916,679],[962,637],[1094,634],[1130,674],[1099,707],[1037,719],[943,716]]
-  },
-  ridge:{
-    edges:[[[242,555],[306,631],[281,658],[150,666],[205,704],[230,757]],
-      [[299,739],[345,697],[396,748]],[[418,662],[485,646],[550,662]],
-      [[496,686],[563,704],[618,734]],[[381,775],[492,747]]],
-    guides:[[316,638],[354,678],[267,699],[291,722],[407,680],[412,753],
-      [509,755],[491,695],[560,657],[589,679],[628,730],[650,768],[367,786]]
-  }
-};
-const point=([x,y])=>({x,y});
-const side=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-for(const area of Object.values(terrain)){
-  area.guides=area.guides.map(point);
-  area.edges=area.edges.flatMap(line=>line.slice(1).map((b,i)=>[point(line[i]),point(b)]));
-}
-function clear(area,a,b) {
-  return !area.edges.some(([c,d])=>side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0);
-}
-
-// Only look for a detour when something actually blocks the direct path.
-// Dijkstra's algorithm runs over at most 19 points, once per outing.
-function route(p,end) {
-  const area=terrain[p.home];
-  if(!area||p.kind==='fly'||clear(area,p.at,end))return [end];
-  const remaining=new Set([...area.guides,end]);
-  const costs=new Map([[p.at,0]]), previous=new Map();
-  let current=p.at;
-  while(current&&current!==end){
-    let next, shortest=Infinity;
-    for(const node of remaining){
-      const cost=costs.get(current)+distance(current,node);
-      if(cost<(costs.get(node)??Infinity)&&clear(area,current,node)){
-        costs.set(node,cost);
-        previous.set(node,current);
-      }
-      if(costs.get(node)<shortest){next=node;shortest=costs.get(node);}
-    }
-    remaining.delete(next);
-    current=next;
-  }
-  const path=[end];
-  for(let q=previous.get(end);q&&q!==p.at;q=previous.get(q))path.unshift(q);
-  return path;
-}
 
 // Size each sprite to the space available around its home. A new catch
 // never displaces a neighbour. Draw the foreground last for depth.
@@ -237,17 +174,26 @@ function settle(p){
 function walkTo(p,end,instant=false){
   p.velocity=0;
   p.elapsed=0;
+  const target={x:end.x,y:end.y};
+  if(!p.lane){
+    p.path=p.kind==='fly'?[target]:route(p.home,p.at,target);
+    if(!p.path){
+      p.spot=null;
+      settle(p);
+      return;
+    }
+  }
   if(!instant&&distance(p.at,end)>1){
     p.action='move';
     if(p.lane){
       p.from=p.at;
-      p.to={x:end.x,y:end.y};
+      p.to=target;
       p.length=distance(p.from,p.to);
       p.face=Math.sign(end.x-p.at.x)||p.face;
       p.wake=0;
-    }else p.path=route(p,{x:end.x,y:end.y});
+    }
   }else{
-    p.at={x:end.x,y:end.y};
+    p.at=target;
     settle(p);
   }
 }
@@ -256,10 +202,11 @@ function walkTo(p,end,instant=false){
 function beside(p,s){
   if(!s.fx||p.home==='pond')return s;
   const space=Math.max(Math.abs(s.x-s.fx),p.size*.51);
-  return {x:s.fx+Math.sign(s.x-s.fx)*space,y:s.y};
+  const at={x:s.fx+Math.sign(s.x-s.fx)*space,y:s.y};
+  return p.kind==='fly'||canStand(p.home,at)?at:s;
 }
 
-// Float berries on a leaf in the resident's own stretch of water. Shore
+// Float seaweed in the resident's own stretch of water. Shore
 // dwellers get a serving beside them without having to cross the lake.
 function pondPicnic(p){
   if(!p.lane){
@@ -282,7 +229,10 @@ function findStop(p,pets,action,manual){
     if(s.home!==p.home||s.action!==action)continue;
     const at=beside(p,s);
     let score=distance(p.at,at);
-    if(p.kind!=='fly'&&!clear(terrain[p.home],p.at,at))score+=80;
+    if(p.kind!=='fly'){
+      if(!canStand(p.home,at))continue;
+      if(!clear(p.home,p.at,at))score+=80;
+    }
     for(const q of others){
       const clearance=(p.size+q.size)*.37;
       const gap=Math.min(distance(q.at,at),distance(q.spot?beside(q,q.spot):q,at));
@@ -333,13 +283,15 @@ function wander(p,pets){
   }
   if(p.lane){walkTo(p,p.lane);return;}
   const dx=(p.at.x>p.x?-1:1)*p.travel*(.5+.5*Math.random());
-  walkTo(p,{x:p.x+dx,y:p.y+p.travel*(Math.random()-.5)});
+  const step={x:p.x+dx,y:p.y+p.travel*(Math.random()-.5)};
+  // Local shuffles should never send a resident on a long detour.
+  walkTo(p,p.kind==='fly'||canStand(p.home,step)&&clear(p.home,p.at,step)?step:p);
 }
 
 function move(p,dt){
   // Cut corners gently and ease into a stop instead of stopping at
   // every waypoint. All speeds are in map units per second.
-  if(p.path.length>1&&distance(p.at,p.path[0])<16&&clear(terrain[p.home],p.at,p.path[1]))p.path.shift();
+  if(p.path.length>1&&distance(p.at,p.path[0])<16&&clear(p.home,p.at,p.path[1]))p.path.shift();
   const next=p.path[0], d=distance(p.at,next);
   const speed=p.path.length===1?Math.min(p.speed,Math.sqrt(300*d)):p.speed;
   p.velocity=Math.min(speed,p.velocity+dt*220);

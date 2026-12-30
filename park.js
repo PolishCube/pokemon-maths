@@ -1,6 +1,7 @@
 import {species, isCaught, level, total, hearts, practiceSign} from './game.js';
 import {paint} from './sprites.js';
 import {wings} from './park-wings.js';
+import {depth,frontLimit,plantTrees} from './park-trees.js';
 import {residents, direct, advance, shadeAt} from './park-life.js';
 
 export const homeNames = {meadow:'Meadow', pond:'Pond', oasis:'Oasis', ridge:'Ridge'};
@@ -70,7 +71,8 @@ function pose(p,el){
   // Moving the button itself keeps the hit target under the sprite at every zoom.
   const dx=(p.at.x-p.x)/p.display*100,dy=(p.at.y-p.y)/p.display*100;
   el.style.translate=dx+'% '+dy+'%';
-  el.style.zIndex=Math.round(p.at.y);
+  el.style.zIndex=depth(p);
+  el.style.setProperty('--front',frontLimit(p));
   el.firstChild.style.transform='scaleX('+(-p.face)+')';
   if(p.kind==='fly'){
     if(p.action==='move'){
@@ -130,6 +132,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
   let commanded=false,following=false,held=null;
   const tabs = Array.from($('habitats').children);
   const nodes = new Map();
+  const refreshTrees=plantTrees(terrain,pets,width,height);
   const hideCard = ()=>{
     if (selected){
       const el=nodes.get(selected.id);
@@ -140,6 +143,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
       }
     }
     selected=null;
+    refreshTrees(null);
     commanded=following=false;
     card.hidden=true;
   };
@@ -154,9 +158,10 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     hideCard();
     const {id} = p;
     selected=p;
+    refreshTrees(p);
     el.classList.add('selected');
     if(p.action==='move')el.classList.add('inspecting');
-    const options={shade:[icons[p.home],'Shade'],drink:['water','Drink'],eat:['apple','Eat']};
+    const options={shade:[icons[p.home],'Shade'],drink:['water','Drink'],eat:[p.home==='pond'?'seaweed':'apple','Eat']};
     const outings='<section class="outings" aria-label="Park activities">'+p.activities.map(action=>{
         const [symbol,name]=options[action];
         return `<button data-outing="${action}" aria-pressed="false">${icon(symbol)}${name}</button>`;
@@ -178,6 +183,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
       effect('tap');
       direct(p,pets,action,!moving());
       pose(p,el);
+      refreshTrees(selected);
       locate(focusPoint(p));
     };
   }
@@ -269,6 +275,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
       el.style.width=p.display/width*100+'%';
       pose(p,el);
     }
+    refreshTrees(selected);
     view.classList.toggle('overview',overview);
     view.style.setProperty('--map-half',height*scale/2+'px');
     $('whole').setAttribute('aria-pressed',String(overview));
@@ -371,6 +378,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
       last=now;
       if(following&&changed.includes(selected))locate(focusPoint(selected));
       for(const p of changed)pose(p,nodes.get(p.id));
+      if(changed.length)refreshTrees(selected,changed);
       for(const p of details)idleDetail(p,nodes.get(p.id),dt);
     }
     frame=requestAnimationFrame(animate);

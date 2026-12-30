@@ -1,11 +1,66 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {advance,direct,residents,shadeAt} from '../park-life.js';
+import {canStand,clear,route} from '../park-terrain.js';
 import {hearts, total} from '../game.js';
 
 const stateFor=ids=>({score:Object.fromEntries(ids.map(id=>[id,hearts(id)]))});
 const complete=stateFor(Array.from({length:total},(_,i)=>i+1));
 const home=p=>({x:p.x,y:p.y});
+
+test('Mountain peaks, water, lava and tree roots are off limits to walkers',()=>{
+  for(const [area,x,y] of [
+    ['meadow',802,425],['meadow',919,410],['meadow',858,193],['meadow',854,389],
+    ['ridge',686,562],['ridge',731,597],['ridge',334,605],['ridge',178,602],
+    ['ridge',392,646],['ridge',516,846],['ridge',664,704],
+    ['pond',379,314],['pond',638,404],['oasis',1008,667],['oasis',904,769],['oasis',1356,520]
+  ])assert.equal(canStand(area,{x,y}),false,area+' '+x+','+y);
+  // No direct fallback, even if both endpoints are valid but on opposite banks.
+  assert.equal(route('pond',{x:134,y:276},{x:519,y:441}),undefined);
+  assert.equal(route('ridge',{x:431,y:686},{x:731,y:597}),undefined);
+});
+
+test('Walkers use the two bridges, including when sent back partway',()=>{
+  for(const [id,left,right] of [[31,702,750],[44,1200,1248]]){
+    const pets=residents(stateFor([id])), [p]=pets;
+    direct(p,pets,'eat');
+    for(let i=0;i<300&&p.at.y>410;i++)advance(pets,.05,p,true);
+    assert.ok(p.at.y<=410&&p.at.x>=left&&p.at.x<=right);
+    direct(p,pets,null);
+    for(let i=0;i<300&&p.action==='move';i++){
+      advance(pets,.05,p,true);
+      assert.ok(canStand(p.home,p.at));
+    }
+    assert.deepEqual(p.at,home(p));
+  }
+});
+
+test('Every walking route and return stays on land in sparse and full parks',()=>{
+  const full=residents(complete);
+  for(const resident of full.filter(p=>p.kind==='walk')){
+    for(const pets of [full,residents(stateFor([resident.id]))]){
+      const p=pets.find(q=>q.id===resident.id);
+      assert.ok(canStand(p.home,p.at),'Home for '+p.id);
+      for(const action of p.activities){
+        for(const target of [action,null]){
+          direct(p,pets,target);
+          for(let i=0;i<400&&p.action==='move';i++){
+            const before={...p.at};
+            advance([p],.05,p,true);
+            assert.ok(canStand(p.home,p.at)&&clear(p.home,before,p.at),'Route for '+p.id);
+          }
+          assert.equal(p.action,target||'idle','Arrival for '+p.id);
+        }
+        assert.deepEqual(p.at,home(p));
+        direct(p,pets,action,true);
+        assert.equal(p.action,action);
+        assert.ok(canStand(p.home,p.at));
+        direct(p,pets,null,true);
+        assert.deepEqual(p.at,home(p));
+      }
+    }
+  }
+});
 
 test('Residents independently take the outings available in their habitat and return',()=>{
   for(const {id,activities} of residents(complete)){
@@ -64,6 +119,7 @@ test('A full park shares stops, keeps stable homes and leaves the save alone',()
     for(const name of ['meadow','oasis','ridge','pond'])assert.ok(bookings.filter(s=>s.home===name).length<=2);
     for(const p of changed){
       assert.ok(p.at.x>0&&p.at.x<1536&&p.at.y>0&&p.at.y<1024);
+      if(p.kind==='walk')assert.ok(canStand(p.home,p.at));
       if(p.home==='pond')assert.ok(Math.abs(p.at.x-p.x)<=p.travel+.01);
     }
   }

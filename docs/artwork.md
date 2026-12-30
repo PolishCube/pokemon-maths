@@ -57,7 +57,9 @@ Keep the open areas BIG with quiet low-contrast texture for gameplay. Place the 
 
 ### Swimming and flight
 
-[The park simulation](../park-life.js) assigns swimmers a stretch of open water and an individual waterline. The lower part of each original illustration fades below that line. The wake follows the direction and speed of the swim. Pond food appears on a leaf, and [the SVG foreground](../art/park-details.svg) supplies the Ridge berry patches and stone springs.
+[The park simulation](../park-life.js) assigns swimmers a stretch of open water and an individual waterline. The lower part of each original illustration fades below that line. The wake follows the direction and speed of the swim. Pond residents get seaweed drawn in [the game’s SVG symbols](../index.html). [The SVG foreground](../art/park-details.svg) supplies the Ridge berry patches and stone springs.
+
+[Tree outlines](../park-trees.js) reuse the painted canopy and trunk at each tree’s ground level. Branches overlap Pokémon behind the tree and soften over a hidden face. The [terrain outlines](../park-terrain.js) mark flat ground, bridge crossings and obstacles for walkers. If the island changes, check the tree roots, paths, home positions and feeding spots together in the original 1536 × 1024 coordinates.
 
 Birds drawn with folded wings move in short hops. [The flight renderer](../park-wings.js) separates wings from ten spread-wing illustrations in memory and moves them around their shoulder joints during a flight. The original artwork returns on landing. These effects leave the player-supplied atlas unchanged.
 

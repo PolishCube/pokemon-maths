@@ -45,6 +45,14 @@ async function run(base) {
     await load(ids);
     assert.equal(await get('#count').textContent(),ids.length+'/151');
     await tap('#park');await pic('meadow');
+    const depth=selector=>get(selector).evaluate(el=>Number(getComputedStyle(el).zIndex));
+    const oak='[data-tree="oak"]';
+    await page.waitForFunction(()=>document.querySelector('[data-tree="oak"]')?.width===1440);
+    assert.ok(await get(oak).evaluate(c=>{
+      const ctx=c.getContext('2d');
+      return getComputedStyle(c).pointerEvents==='none'&&
+        ctx.getImageData(630,390,1,1).data[3]>240&&ctx.getImageData(1200,480,1,1).data[3]===0;
+    }));
     const inPark=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.resident')]
       .map(el=>[el.dataset.pet,[el.style.left,el.getAttribute('aria-label').split(', ').at(-1)]])));
     const firstGroup=await inPark();
@@ -63,8 +71,10 @@ async function run(base) {
     assert.equal(await get('.resident.selected canvas').evaluate(el=>getComputedStyle(el).animationName),'none');
     await tap('[data-outing="shade"]');
     assert.equal(await get('.resident.selected').getAttribute('data-action'),'shade');
+    assert.ok(await depth('.resident.selected')<await depth(oak));
     await tap('[data-outing="shade"]');
     assert.equal(await get('.resident.selected').getAttribute('data-action'),'idle');
+    assert.ok(await depth('.resident.selected')>await depth(oak));
     await tap('.dismiss');await tap('[data-home="pond"]');await pic('pond');
     await tap('[data-pet="7"]');await pic('squirtle');
     await tap('[data-home="oasis"]');await pic('oasis');
@@ -139,6 +149,20 @@ async function run(base) {
       return bad;
     });
     assert.deepEqual(collisions,[]);
+    // Tap through the actual leaves, including with the raised selection.
+    await tap('[data-pet="39"]');
+    assert.ok(await depth('.resident.selected')<await depth(oak));
+    assert.match(await get('#visitCard').innerText(),/Jigglypuff/);
+    await tap('.dismiss');
+    await tap('[data-pet="103"]');
+    assert.ok(await depth('.resident.selected')<await depth('[data-tree="inner-palms"]'));
+    await tap('[data-outing="eat"]');
+    assert.ok(await depth('.resident.selected')>await depth('[data-tree="inner-palms"]'));
+    await tap('.dismiss');
+    await tap('[data-pet="79"]');
+    await tap('[data-outing="eat"]');
+    assert.equal(await get('.resident.selected .meal use').getAttribute('href'),'#pond-meal');
+    assert.ok(await get('.resident.selected .meal').isVisible());
     await tap('#close');await size(320,568);await tap('#dex');await pic('small-dex');
     await tap('#close');await tap('#settings');await pic('small-settings');
     await tap('#close');
@@ -194,10 +218,12 @@ async function run(base) {
     };
     await tap('[data-pet="25"]');
     await outing('shade','shade-small');
+    assert.ok(await depth('.resident.selected')<await depth(oak));
     assert.ok(await get('.resident.selected').evaluate(el=>Number(el.style.getPropertyValue('--light'))<.9));
     await size(390,844);
     while(await get('#closer').isEnabled())await tap('#closer');
     await outing('eat','eat-zoom');
+    assert.ok(await depth('.resident.selected')>await depth(oak));
     await outing('drink','drink-zoom');
     await tap('[data-home="oasis"]');
     await get('[data-home="oasis"][aria-pressed=true]').waitFor();
@@ -220,16 +246,19 @@ async function run(base) {
     await tap('#park');
     await tap('[data-pet="7"]');
     assert.deepEqual(await get('.outings button').allTextContents(),['Eat']);
+    assert.equal(await get('[data-outing="eat"] use').getAttribute('href'),'#i-seaweed');
     await tap('#closer');await tap('#closer');
     await tap('[data-outing="eat"]');
     await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.swim .wake')).opacity)>.45);
     await pic('swim');
     await get('.swim[data-action="eat"] .meal').waitFor();
+    assert.equal(await get('.swim .meal use').getAttribute('href'),'#pond-meal');
     assert.equal(await get('.swim .wake').evaluate(el=>getComputedStyle(el).opacity),'0');
     await pic('pond-food');
     await tap('[data-home="ridge"]');
     await tap('[data-pet="4"]');
     assert.deepEqual(await get('.outings button').allTextContents(),['Drink','Eat']);
+    assert.equal(await get('[data-outing="eat"] use').getAttribute('href'),'#i-apple');
     await tap('#closer');
     await outing('drink','ridge-drink');
     await outing('eat','ridge-food');
@@ -248,7 +277,7 @@ async function run(base) {
     assert.ok(await wingFrame()===still);
     await tap('#close');
     assert.deepEqual(errors,[]);
-    console.log('PASS resting movements, all 151 residents, swimming, wingbeats, activities, reduced motion, zoom, train, sharing and park links',base);
+    console.log('PASS tree depth, seaweed, resting movements, all 151 residents, swimming, wingbeats, activities, reduced motion, zoom, train, sharing and park links',base);
   }finally{await browser.close();}
 }
 const start=base=>run(base).catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(server.listening)server.close();});
