@@ -60,6 +60,7 @@ async function run(base) {
     assert.equal(await get('[data-pet="6"]').count(),0);
     await tap('[data-pet="25"]');await pic('visit');
     assert.match(await get('#visitCard').innerText(),/Level 3/);
+    assert.equal(await get('.resident.selected canvas').evaluate(el=>getComputedStyle(el).animationName),'none');
     await tap('[data-outing="shade"]');
     assert.equal(await get('.resident.selected').getAttribute('data-action'),'shade');
     await tap('[data-outing="shade"]');
@@ -143,6 +144,40 @@ async function run(base) {
     await tap('#close');
 
     await page.emulateMedia({reducedMotion:'no-preference'});
+    const group=[1,4,6,7,8,9,10,12,16,19,21,23,25,26,27,29,32,35,37,39,41,43,46,50,52,54,56,60,63,66,74,77,86,104,118,129,131];
+    for(const collection of [group,Array.from({length:151},(_,i)=>i+1)]){
+      await load(collection,25,true);
+      await tap('#park');
+      // Check the resting artwork, including species outside the viewport.
+      // The button itself must stay still while the body gestures.
+      const rest=await page.evaluate(async()=>{
+        const pets=Array.from(document.querySelectorAll('.resident'));
+        const samples=()=>pets.map(el=>{
+          const canvas=el.querySelector('canvas'),style=getComputedStyle(canvas);
+          const r=el.getBoundingClientRect();
+          return {name:style.animationName,body:style.transform,phase:style.animationDelay,
+            duration:parseFloat(style.animationDuration),x:r.x,y:r.y};
+        });
+        const a=samples();
+        await new Promise(resolve=>setTimeout(resolve,650));
+        const b=samples();
+        return {gestures:[...new Set(a.map(s=>s.name))].sort(),
+          phases:new Set(a.map(s=>s.phase)).size,
+          lengths:a.map(s=>s.duration),
+          active:a.filter((s,i)=>s.body!==b[i].body).length,
+          shifted:a.filter((s,i)=>s.x!==b[i].x||s.y!==b[i].y).length};
+      });
+      assert.deepEqual(rest.gestures,['breathe','float','perk','soar','sway']);
+      assert.equal(rest.lengths.length,collection.length);
+      assert.ok(rest.lengths.every(n=>n>=6&&n<=8.5));
+      assert.ok(rest.phases>collection.length*.9);
+      assert.ok(rest.active>0&&rest.active<collection.length);
+      assert.equal(rest.shifted,0);
+      await pic('rest-'+collection.length);
+      await tap('#whole');
+      assert.equal(await get('.resident canvas').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+      await tap('#close');
+    }
     await load([25,27,7,4],25,true);
     await tap('#park');
     const outing=async (action,label)=>{
@@ -174,6 +209,7 @@ async function run(base) {
     await tap('[data-outing="eat"]');
     assert.equal(await get('.resident.selected').getAttribute('data-action'),'eat');
     assert.equal(await get('.resident.selected').evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
+    assert.equal(await get('.resident.selected canvas').evaluate(el=>getComputedStyle(el).animationName),'none');
     await tap('#train');
     assert.equal(await get('#name').textContent(),'Sandshrew');
     await get('#terrain').waitFor({state:'detached'});
@@ -212,7 +248,7 @@ async function run(base) {
     assert.ok(await wingFrame()===still);
     await tap('#close');
     assert.deepEqual(errors,[]);
-    console.log('PASS all 151 residents, swimming, wingbeats, activities, reduced motion, zoom, train, sharing and park links',base);
+    console.log('PASS resting movements, all 151 residents, swimming, wingbeats, activities, reduced motion, zoom, train, sharing and park links',base);
   }finally{await browser.close();}
 }
 const start=base=>run(base).catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(server.listening)server.close();});

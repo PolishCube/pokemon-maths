@@ -37,6 +37,35 @@ function scenery(terrain) {
   terrain.append(layer);
 }
 
+function flap(p,el,amount){
+  if(p.beat===undefined)p.beat=wings(el.querySelector('canvas'),p.id)||null;
+  p.beat?.(amount);
+}
+
+// CSS moves the body. Only touch the canvas for a short blink or wing
+// adjustment. Passing zero restores the open-eyed, resting illustration.
+function idleDetail(p,el,dt){
+  if(p.action!=='idle'||p.beat===null)return;
+  p.phase=(p.phase+dt)%p.cycle;
+  if(p.id===25){
+    const blink=dt>0&&p.phase<.14;
+    if(blink!==p.blink){
+      paint(el.querySelector('canvas'),p.id,blink);
+      p.blink=blink;
+    }
+    return;
+  }
+  const t=(p.phase-p.cycle*.1)/.78;
+  if(dt&&t>=0&&t<1){
+    const beats=[12,15,49].includes(p.id)?2:1;
+    flap(p,el,.34*Math.sin(t*beats*Math.PI)**2);
+    p.flutter=true;
+  }else if(p.flutter){
+    p.beat?.(0);
+    p.flutter=false;
+  }
+}
+
 function pose(p,el){
   // Moving the button itself keeps the hit target under the sprite at every zoom.
   const dx=(p.at.x-p.x)/p.display*100,dy=(p.at.y-p.y)/p.display*100;
@@ -45,12 +74,10 @@ function pose(p,el){
   el.firstChild.style.transform='scaleX('+(-p.face)+')';
   if(p.kind==='fly'){
     if(p.action==='move'){
-      if(p.beat===undefined)p.beat=wings(el.querySelector('canvas'),p.id)||null;
-      if(p.beat){
-        const rate=[12,15,49].includes(p.id)?3.8:[41,42].includes(p.id)?2.6:1.65;
-        p.beat((1-Math.cos(p.elapsed*rate*2*Math.PI))*.5*Math.min(1,p.velocity/40));
-      }
-    }else if(el.dataset.action==='move')p.beat?.(0);
+      const rate=[12,15,49].includes(p.id)?3.8:[41,42].includes(p.id)?2.6:1.65;
+      flap(p,el,(1-Math.cos(p.elapsed*rate*2*Math.PI))*.5*Math.min(1,p.velocity/40));
+    }else if(el.dataset.action==='move'||p.flutter)p.beat?.(0);
+    p.flutter=false;
   }
   if(p.lane){
     el.style.setProperty('--turn',-p.face);
@@ -60,8 +87,9 @@ function pose(p,el){
     el.style.setProperty('--light',(1-.19*shadeAt(p)).toFixed(2));
   }
   if(el.dataset.action!==p.action){
-    if(p.id===25&&(p.action==='shade'||el.dataset.action==='shade')){
+    if(p.id===25&&(p.blink||p.action==='shade'||el.dataset.action==='shade')){
       paint(el.querySelector('canvas'),25,p.action==='shade');
+      p.blink=false;
     }
     el.dataset.action=p.action;
   }
@@ -161,7 +189,13 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     el.setAttribute('aria-label',species[p.id]+', level '+level(state,p.id)+', '+homeNames[p.home]);
     el.style.left=p.x/width*100+'%';
     el.style.top=p.y/height*100+'%';
-    el.style.setProperty('--delay',(-p.id*1.37)+'s');
+    // Spread neighbouring species across the cycle so a whole family
+    // doesn't turn or breathe in unison. Each cycle has two gestures.
+    p.cycle=6.2+(p.id*19%23)*.1;
+    p.phase=p.cycle*(p.id*67%total)/total;
+    el.style.setProperty('--cycle',p.cycle+'s');
+    el.style.setProperty('--delay',-p.phase+'s');
+    el.style.setProperty('--lean',p.id%2?'1.9deg':'-1.9deg');
     el.style.setProperty('--stride',p.stride+'s');
     el.innerHTML='<span><canvas></canvas></span>';
     if(p.lane){
@@ -327,16 +361,17 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     }
   });
   observer.observe(view);
-  // Only update residents in transit. Floating and water movement
-  // use CSS, so even a full collection doesn't repaint on every tick.
+  const details=pets.filter(p=>p.id===25||p.kind==='fly');
   const reduction=matchMedia('(prefers-reduced-motion: reduce)');
   let frame, last=0;
   function animate(now) {
     if(now-last>=1000/32){
-      const changed=advance(pets,Math.min(.1,(now-last)/1000),selected,commanded,held);
+      const dt=Math.min(.1,(now-last)/1000);
+      const changed=advance(pets,dt,selected,commanded,held);
       last=now;
       if(following&&changed.includes(selected))locate(focusPoint(selected));
       for(const p of changed)pose(p,nodes.get(p.id));
+      for(const p of details)idleDetail(p,nodes.get(p.id),dt);
     }
     frame=requestAnimationFrame(animate);
   }
@@ -347,7 +382,7 @@ export function openPark({state,show,icon,go,effect,moving},target) {
     if(!overview&&moving()&&!document.hidden&&pets.length){
       last=performance.now();
       frame=requestAnimationFrame(animate);
-    }
+    }else for(const p of details)idleDetail(p,nodes.get(p.id),0);
   }
   document.addEventListener('visibilitychange',schedule);
   reduction.addEventListener('change',schedule);

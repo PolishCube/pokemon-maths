@@ -144,7 +144,7 @@ nav .pixel{width:1.35em;height:1.35em}
 /* The map is in world coordinates. Keep shadows on the ground while
    the supplied illustrations turn, rise, land and lean towards food. */
 .resident{
-  --line:94%;position:absolute;display:block;transform:translate(-50%,calc(-1 * var(--line)));transition:none;
+  --line:94%;--rest:breathe;position:absolute;display:block;transform:translate(-50%,calc(-1 * var(--line)));transition:none;
   aspect-ratio:1;cursor:pointer;border-radius:50%;--light:1
 }
 button.resident:not(:disabled):hover{transform:translate(-50%,calc(-1 * var(--line)));filter:brightness(1.1);z-index:1025!important}
@@ -160,6 +160,12 @@ button.resident:not(:disabled):hover{transform:translate(-50%,calc(-1 * var(--li
   object-fit:contain;object-position:center bottom;width:100%;height:100%;
   transform-origin:50% var(--line)
 }
+/* Only the illustration moves at rest. Keep feet, tap targets, shadows
+   and the waterline anchored while the individual gestures play. */
+.resident.hop{--rest:perk}
+.resident.slide{--rest:sway}
+.resident.swim{--rest:float}
+.resident.fly[data-action=idle],.resident.fly.inspecting{--rest:soar}
 /* The water stays level while the body dips. The lower part of the
    illustration shows through the pond, fading with depth. */
 .resident.swim::before{
@@ -179,25 +185,25 @@ button.resident:not(:disabled):hover{transform:translate(-50%,calc(-1 * var(--li
   width:200%;height:64%;opacity:var(--wake);
   transform:scaleX(var(--turn)) rotate(var(--heading))
 }
-.resident.swim canvas{animation:float 11s ease-in-out var(--delay) infinite}
 /* These two illustrations dive nose first. Level their heads for the pond. */
 .resident.swim[data-pet="86"] canvas{transform-origin:center;rotate:19deg;scale:.86}
 .resident.swim[data-pet="118"] canvas{transform-origin:center;rotate:39deg;scale:.93}
 .resident.swim[data-action=move] canvas{animation:paddle 1.65s ease-in-out infinite}
-.resident.fly canvas{animation:soar 12s ease-in-out var(--delay) infinite}
 .resident.fly::before{height:10%;left:23%;right:23%;opacity:.65}
 .resident.walk[data-action=move] canvas{animation:walk var(--stride) ease-in-out infinite}
 .resident.hop[data-action=move] canvas{animation-name:hopStep}
 .resident.slide[data-action=move] canvas{animation-name:slideStep}
 .resident.fly[data-action=move] canvas{animation:glide 2.4s ease-in-out infinite}
 .resident[data-action=shade] canvas{animation:doze 6s ease-in-out infinite}
-.resident[data-action=drink] canvas{animation:sip 1.95s ease-in-out 2}
-.resident[data-action=eat] canvas{animation:nibble 1.65s ease-in-out 2}
+.resident[data-action=drink] canvas{animation:sip 1.95s ease-in-out 2,var(--rest) var(--cycle) ease-in-out 3.9s infinite}
+.resident[data-action=eat] canvas{animation:nibble 1.65s ease-in-out 2,var(--rest) var(--cycle) ease-in-out 3.3s infinite}
 .resident:is([data-action=shade],[data-action=drink],[data-action=eat])::before{
   animation:none;left:14%;right:14%;height:14%;opacity:.88
 }
 .resident.selected{z-index:1026!important}
-.resident.inspecting canvas{animation-play-state:paused}
+.resident[data-action=idle] canvas,.resident.inspecting[data-action=move] canvas{
+  animation:var(--rest) var(--cycle) ease-in-out var(--delay) infinite
+}
 .resident.inspecting .wake,#terrain.paused .wake{opacity:0}
 #terrain.paused *,#terrain.paused *::before,#terrain.paused *::after{animation:none!important}
 .resident.selected::after{
@@ -209,7 +215,7 @@ button.resident:not(:disabled):hover{transform:translate(-50%,calc(-1 * var(--li
 .resident i,.resident .meal{display:none;position:absolute;pointer-events:none;translate:-50% -50%;z-index:3}
 .resident.feeding .meal{display:block;width:43%;height:33%}
 .resident.feeding .meal,.resident:is([data-action=eat],[data-action=drink]) i{left:var(--item-x);top:var(--item-y)}
-.resident.swim[data-action=eat] canvas{animation:skim 1.8s ease-in-out 2}
+.resident.swim[data-action=eat] canvas{animation:skim 1.8s ease-in-out 2,float var(--cycle) ease-in-out 3.6s infinite}
 .resident[data-action=drink] i{
   display:block;z-index:-1;width:48%;aspect-ratio:3.4;border:2px solid #edffff;border-radius:50%;
   box-shadow:0 1px 1px #007bb3,inset 0 1px 0 #00bec7;animation:sipRing 1.95s ease-out 2 forwards
@@ -240,10 +246,37 @@ button.resident:not(:disabled):hover{transform:translate(-50%,calc(-1 * var(--li
   75%{transform:scale(1.03,.95) rotate(2deg)}
 }
 @keyframes slideStep{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.03,.97)}}
-@keyframes float{0%,63%,100%{transform:none}81%{transform:translateY(-1.8%)}}
+/* Two short, different gestures per cycle, separated by quiet holds. */
+@keyframes breathe{
+  0%,27%,50%,75%,100%{transform:none}
+  13%{transform:scale(.993,1.035) rotate(.6deg)}
+  60%{transform:rotate(var(--lean)) scale(1.012,.982)}
+  68%{transform:scaleY(1.014)}
+}
+@keyframes perk{
+  0%,22%,50%,73%,100%{transform:none}
+  6%{transform:scale(1.01,.975)}
+  13%{transform:scale(.99,1.04) rotate(-1.2deg)}
+  58%,63%{transform:rotate(var(--lean)) scaleY(1.02)}
+}
+@keyframes sway{
+  0%,29%,50%,80%,100%{transform:none}
+  14%{transform:rotate(2.1deg) scaleY(1.018)}
+  64%{transform:rotate(-1.8deg) scale(1.024,.975)}
+}
+@keyframes float{
+  0%,39%,50%,89%,100%{transform:none}
+  18%{transform:translateY(-3%) rotate(1.2deg)}
+  65%{transform:translateY(2.3%) rotate(-1.5deg)}
+  78%{transform:translateY(-1.3%)}
+}
 @keyframes paddle{0%,100%{transform:none}32%{transform:translateY(3%) rotate(-2deg)}71%{transform:translateY(-2%) rotate(1deg)}}
 @keyframes skim{0%,100%{transform:none}30%,55%{transform:translate(-6%,7%) rotate(-9deg)}42%{transform:translate(-4%,4%) rotate(-5deg)}}
-@keyframes soar{0%,61%,100%{transform:translateY(-10%)}81%{transform:translateY(-13%)}}
+@keyframes soar{
+  0%,42%,50%,91%,100%{transform:translateY(-10%)}
+  20%{transform:translateY(-14%) rotate(-1.1deg)}
+  70%{transform:translateY(-13%) rotate(1.4deg)}
+}
 @keyframes glide{0%,100%{transform:translateY(-10%) rotate(-1deg)}50%{transform:translateY(-17%) rotate(-4deg)}}
 @keyframes doze{0%,100%{transform:scale(1.025,.93) rotate(-4deg)}48%{transform:scale(1,.975) rotate(-2deg)}}
 @keyframes sip{
